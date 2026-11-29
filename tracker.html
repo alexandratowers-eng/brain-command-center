@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MCAT Log">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MCAT Log</title>
+<!--
+  MCAT Log: the phone side of the MCAT Tracker card in OpenSwarm.
+  Same data: a private gist (TRACKER_GIST below) that the OpenSwarm app merges
+  with its OneDrive file. Sign-in reuses BCC's sync token when this device
+  already has BCC synced (same origin, so same localStorage). Otherwise paste
+  BCC's share link once.
+
+  Merge rules match backend/apps/tracker/cloud.py and reconcile() in the app:
+  union by id, a checked task stays checked, per-day counts keep the higher
+  number, ids in `deleted` stay deleted. Nothing is ever dropped by a merge.
+-->
+<style>
+  :root{
+    --bg:#F5F5F7;--card:#fff;--line:#E5E5EA;--ink:#1C1C1E;--ink2:#48484A;--mute:#8E8E93;--ghost:#C7C7CC;
+    --ok:#248A3D;--okbg:rgba(52,199,89,.12);--warn:#C2410C;--btn:#1C1C1E;
+    --bio:#30A46C;--chem:#E5484D;--phys:#0A84FF;--ps:#BF7AF0;--cars:#F5A524;--review:#00A3B5;--admin:#8E8E93;
+  }
+  @media (prefers-color-scheme:dark){:root{--bg:#1C1C1E;--card:#2C2C2E;--line:#3A3A3C;--ink:#F2F2F7;--ink2:#D1D1D6;--mute:#98989D;--ghost:#636366;--okbg:rgba(52,199,89,.18);--btn:#F2F2F7}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px 14px}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--mute);font-size:13px}
+  #sync{font-size:12px;color:var(--mute);text-align:right}
+  #sync.bad{color:var(--warn)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between}
+  textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:17px;resize:none;min-height:52px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink2);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;display:inline-block}
+  .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .acts button{border:0;border-radius:12px;padding:13px 6px;font:inherit;font-size:15px;font-weight:700}
+  .b-did{background:var(--ok);color:#fff}
+  .b-todo{background:var(--btn);color:var(--card)}
+  .b-rev{background:var(--review);color:#fff}
+  button:disabled{opacity:.35}
+  .row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:12px;background:var(--bg);margin-bottom:6px}
+  .row .t{flex:1;min-width:0;font-size:15.5px}
+  .row .m{font-size:11px;font-weight:700;color:var(--mute);flex-shrink:0}
+  .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--ghost);background:none;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;padding:0}
+  .box.on{background:var(--ok);border-color:var(--ok)}
+  .mini{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;flex-shrink:0}
+  .mini.ok{color:var(--ok);border-color:var(--ok)}
+  .x{background:none;border:0;color:var(--ghost);font-size:18px;padding:2px 4px;flex-shrink:0}
+  .done .t{text-decoration:line-through;color:var(--mute)}
+  .today{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tile{background:var(--bg);border-radius:14px;padding:10px 12px}
+  .tile .k{font-size:12px;color:var(--mute);font-weight:600}
+  .tile .v{font-size:22px;font-weight:700;margin:2px 0 6px}
+  .tile .ctl{display:flex;gap:6px}
+  .tile .ctl button{flex:1}
+  .tile.on{background:var(--okbg)}
+  .big{font-size:15px;color:var(--ink2);margin:0 2px 10px}
+  .big b{color:var(--ink)}
+  .empty{color:var(--mute);font-size:14px;text-align:center;padding:10px}
+  .age{font:11px ui-monospace,Menlo,monospace;color:var(--ghost);width:34px;text-align:right;flex-shrink:0}
+  .age.mid{color:var(--ink2)} .age.old{color:var(--warn);font-weight:700}
+  #pair{display:none}
+  #pair input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:8px 0}
+  #pair button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--btn);color:var(--card);font:inherit;font-weight:700}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;padding:6px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div></div>
+    <div id="sync">loading…</div>
+  </header>
+
+  <div class="card" id="pair">
+    <h2>Connect this phone (once)</h2>
+    <div class="sub">On your Mac, open Brain Command Center → cloud icon → <b>Copy share link</b>. Paste it here. It's the same link that pairs BCC.</div>
+    <input id="pairIn" placeholder="Paste the BCC share link" autocomplete="off">
+    <button id="pairGo">Connect</button>
+    <div class="sub" id="pairMsg" style="margin-top:8px"></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="card">
+      <h2>Add <span id="dayLabel" style="text-transform:none;letter-spacing:0"></span></h2>
+      <textarea id="txt" rows="1" placeholder="What did you do, or want to do?"></textarea>
+      <div class="chips" id="subj"></div>
+      <div class="acts">
+        <button class="b-did" id="bDid" disabled>✓ I did it</button>
+        <button class="b-todo" id="bTodo" disabled>+ To do</button>
+        <button class="b-rev" id="bRev" disabled>↻ Review again</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Today <span id="qcount" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="today">
+        <div class="tile" id="tCars"><div class="k">CARS passages</div><div class="v" id="vCars">0</div><div class="ctl"><button class="mini" data-cars="-1">−</button><button class="mini ok" data-cars="1">+1</button></div></div>
+        <div class="tile" id="tUw"><div class="k">UWorld questions</div><div class="v" id="vUw">0</div><div class="ctl"><button class="mini" data-uw="-1">−1</button><button class="mini ok" data-uw="5">+5</button><button class="mini ok" data-uw="10">+10</button></div></div>
+        <div class="tile" id="tAnki"><div class="k">Anki reviews</div><div class="v" id="vAnki">not yet</div><div class="ctl"><button class="mini ok" id="bAnki">cleared</button></div></div>
+        <div class="tile" id="tBlock"><div class="k">Study block</div><div class="v" id="vBlock">not yet</div><div class="ctl"><button class="mini ok" id="bBlock">done</button></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>To do <span id="nOpen"></span></h2>
+      <div id="open"></div>
+    </div>
+
+    <div class="card">
+      <h2>Review again <span id="nTop"></span></h2>
+      <div class="sub" style="margin:-4px 2px 8px">Longest untouched on top. ↻ when you look at it again.</div>
+      <div id="topics"></div>
+    </div>
+
+    <div class="card">
+      <h2>Done this week <span id="nDone"></span></h2>
+      <div id="done"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const TRACKER_GIST = '4334ba2b0bfc29707f40fa5910600f9d';
+  const FILE = 'mcat-tracker-data.json';
+  const LS_STATE = 'mcat_log_state', LS_PENDING = 'mcat_log_pending', LS_TOKEN = 'mcat_log_token';
+  const TEST_DATE = '2027-02-12';
+  const SUBJECTS = [
+    ['Bio/Biochem','Bio','--bio'],['Chem','Chem','--chem'],['Physics','Phys','--phys'],
+    ['Psych/Soc','P/S','--ps'],['CARS','CARS','--cars'],['Review','Review','--review'],['Admin','Admin','--admin']
+  ];
+  const short = Object.fromEntries(SUBJECTS.map(s=>[s[0],s[1]]));
+  const color = Object.fromEntries(SUBJECTS.map(s=>[s[0],`var(${s[2]})`]));
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  const dayKey = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const toDate = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+  const daysBetween = (a,b) => Math.round((toDate(b)-toDate(a))/86400000);
+
+  let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false;
+
+  // ---------- token: reuse BCC's if this device is synced ----------
+  function token(){
+    try{ const c=JSON.parse(localStorage.getItem('bcc_sync_cfg')||'null'); if(c&&c.token) return c.token; }catch(e){}
+    return localStorage.getItem('bcc_sync_token') || localStorage.getItem(LS_TOKEN) || null;
+  }
+  function pairFrom(val){
+    val=(val||'').trim(); const at=val.indexOf('#BCC:'); if(at>=0) val=decodeURIComponent(val.slice(at+1));
+    if(val.startsWith('BCC:')){ const p=val.split(':'); if(p.length>=3) return p.slice(2).join(':'); }
+    if(/^(gh[pousr]_|github_pat_)/.test(val)) return val;
+    return null;
+  }
+
+  // ---------- state ----------
+  function blank(){ return {tasks:[],topics:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
+  function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; return s; }
+  function emptyDay(){ return {cars:0,carsQ:0,uworld:0,anki:false,ankiNew:0,block:false,blockMin:0,note:''}; }
+  function day(k=dayKey()){ if(!S.log[k]) S.log[k]=emptyDay(); else S.log[k]={...emptyDay(),...S.log[k]}; return S.log[k]; }
+
+  function merge(a,b){
+    a=norm(a); b=norm(b);
+    const deleted=[...new Set([...a.deleted,...b.deleted])], gone=new Set(deleted);
+    const tasks=new Map();
+    [...a.tasks,...b.tasks].forEach(t=>{const s=tasks.get(t.id); tasks.set(t.id, s?{...s,...t,done:!!(s.done||t.done),doneAt:s.doneAt||t.doneAt}:t);});
+    const topics=new Map();
+    [...a.topics,...b.topics].forEach(t=>{const s=topics.get(t.id); topics.set(t.id, s?{...s,...t,reviews:[...new Set([...(s.reviews||[]),...(t.reviews||[])])].sort(),done:!!(s.done||t.done)}:t);});
+    const log={...a.log};
+    Object.entries(b.log).forEach(([k,l])=>{const f=log[k]; log[k]=!f?l:{...f,...l,cars:Math.max(f.cars||0,l.cars||0),carsQ:Math.max(f.carsQ||0,l.carsQ||0),uworld:Math.max(f.uworld||0,l.uworld||0),anki:!!(f.anki||l.anki),ankiNew:Math.max(f.ankiNew||0,l.ankiNew||0),block:!!(f.block||l.block),blockMin:Math.max(f.blockMin||0,l.blockMin||0),note:f.note||l.note||''};});
+    const classes={...a.classes};
+    Object.entries(b.classes).forEach(([k,l])=>{const f=classes[k]; classes[k]=!f?l:{status:f.status||l.status,rewatch:!!(f.rewatch||l.rewatch),pre:!!(f.pre||l.pre),post:!!(f.post||l.post),uw:!!(f.uw||l.uw),note:(f.note||'').length>=(l.note||'').length?(f.note||''):(l.note||'')};});
+    const byId=(x,y)=>{const m=new Map();[...(x||[]),...(y||[])].forEach(i=>i&&i.id&&m.set(i.id,i));return [...m.values()];};
+    return {...a,...b,
+      tasks:[...tasks.values()].filter(t=>!gone.has(t.id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||'')),
+      topics:[...topics.values()].filter(t=>!gone.has(t.id)),
+      cards:byId(a.cards,b.cards).filter(c=>!gone.has(c.id)),
+      scores:byId(a.scores,b.scores), log, classes, deleted,
+      targets:{...a.targets,...b.targets}};
+  }
+
+  // ---------- gist I/O ----------
+  async function pull(){
+    const r=await fetch(`https://api.github.com/gists/${TRACKER_GIST}`,{headers:{Authorization:'token '+token(),Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(r.status===401||r.status===404) throw new Error('auth');
+    if(!r.ok) throw new Error('net '+r.status);
+    const g=await r.json(); const f=(g.files||{})[FILE]||{};
+    let raw=f.content||''; if(f.truncated&&f.raw_url) raw=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+    try{ return norm((JSON.parse(raw)||{}).state); }catch(e){ return blank(); }
+  }
+  async function push(state){
+    const body={files:{[FILE]:{content:JSON.stringify({savedAt:new Date().toISOString(),app:'MCAT Tracker',state})}}};
+    const r=await fetch(`https://api.github.com/gists/${TRACKER_GIST}`,{method:'PATCH',headers:{Authorization:'token '+token(),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('push '+r.status);
+  }
+  function setSync(t,bad){ const el=$('sync'); el.textContent=t; el.classList.toggle('bad',!!bad); }
+
+  async function syncNow(){
+    if(busy||!token()) return; busy=true; setSync('syncing…');
+    try{
+      const cloud=await pull();
+      const merged=merge(cloud,S);
+      S=merged; localStorage.setItem(LS_STATE,JSON.stringify(S));
+      if(JSON.stringify(merged)!==JSON.stringify(cloud)) await push(merged);
+      localStorage.removeItem(LS_PENDING);
+      const t=new Date(); setSync('synced '+t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+      render();
+    }catch(e){
+      if(String(e.message)==='auth'){ setSync('needs connecting',true); showPair(); }
+      else setSync(localStorage.getItem(LS_PENDING)?'offline, saved on phone':'offline',true);
+    }finally{ busy=false; }
+  }
+  function changed(msg){
+    localStorage.setItem(LS_STATE,JSON.stringify(S)); localStorage.setItem(LS_PENDING,'1');
+    render(); if(msg) toast(msg); setSync('saving…');
+    clearTimeout(saveTimer); saveTimer=setTimeout(syncNow,1200);
+  }
+  function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),1600); }
+
+  // ---------- actions ----------
+  function add(kind){
+    const text=$('txt').value.trim(); if(!text) return; const k=dayKey();
+    if(kind==='rev') S.topics.unshift({id:uid(),text,subject:subject==='Admin'?'Review':subject,createdAt:k,reviews:[],done:false});
+    else S.tasks.unshift({id:uid(),title:text,subject,done:kind==='did',createdAt:k,doneAt:kind==='did'?k:null});
+    $('txt').value=''; updBtns();
+    changed(kind==='did'?'Logged ✓':kind==='rev'?'Parked for review':'Added to do');
+  }
+  window.MLOG={
+    check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?dayKey():null; changed(t.done?'Done ✓':'Back on the list'); },
+    delTask(id){ if(!confirm('Delete this?')) return; S.tasks=S.tasks.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); },
+    review(id){ const t=S.topics.find(x=>x.id===id); if(t&&!t.reviews.includes(dayKey())){ t.reviews.push(dayKey()); changed('Reviewed ↻'); } },
+    got(id){ const t=S.topics.find(x=>x.id===id); if(t){ t.done=!t.done; changed(t.done?'Got it, retired':'Back in review'); } },
+    delTopic(id){ if(!confirm('Delete this topic?')) return; S.topics=S.topics.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); }
+  };
+
+  // ---------- render ----------
+  function render(){
+    const k=dayKey(), d=S.log[k]?{...emptyDay(),...S.log[k]}:emptyDay();
+    $('dayLabel').textContent=toDate(k).toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
+    $('countdown').textContent=`${daysBetween(k,TEST_DATE)} days to test`;
+    $('vCars').textContent=d.cars; $('vUw').textContent=d.uworld;
+    $('vAnki').textContent=d.anki?'cleared ✓':'not yet'; $('bAnki').textContent=d.anki?'undo':'cleared';
+    $('vBlock').textContent=d.block?'done ✓':'not yet'; $('bBlock').textContent=d.block?'undo':'done';
+    $('tCars').classList.toggle('on',d.cars>0); $('tUw').classList.toggle('on',d.uworld>0);
+    $('tAnki').classList.toggle('on',d.anki); $('tBlock').classList.toggle('on',d.block);
+    const q=(d.carsQ||0)+(d.uworld||0), goal=(S.targets&&S.targets.questions)||10;
+    $('qcount').textContent=`${q} / ${goal} questions`;
+
+    const open=S.tasks.filter(t=>!t.done);
+    $('nOpen').textContent=open.length||'';
+    $('open').innerHTML=open.length?open.map(t=>`
+      <div class="row"><button class="box" onclick="MLOG.check('${t.id}')" aria-label="Done"></button>
+      <span class="dot" style="background:${color[t.subject]||'var(--admin)'}"></span>
+      <span class="t">${esc(t.title)}</span><span class="m">${short[t.subject]||''}</span>
+      <button class="x" onclick="MLOG.delTask('${t.id}')" aria-label="Delete">×</button></div>`).join('')
+      :'<div class="empty">Nothing open. Nice.</div>';
+
+    const age=t=>daysBetween(t.reviews.length?t.reviews[t.reviews.length-1]:t.createdAt,k);
+    const tops=S.topics.filter(t=>!t.done).sort((a,b)=>age(b)-age(a));
+    $('nTop').textContent=tops.length||'';
+    $('topics').innerHTML=tops.length?tops.map(t=>{const a=age(t),today=t.reviews.includes(k);return `
+      <div class="row" style="${today?'background:var(--okbg)':''}">
+      <span class="dot" style="background:${color[t.subject]||'var(--review)'}"></span>
+      <span class="t">${esc(t.text)}</span>
+      <span class="age ${a>=21?'old':a>=7?'mid':''}">${a===0?'today':a+'d'}</span>
+      <button class="mini ok" ${today?'disabled':''} onclick="MLOG.review('${t.id}')">↻</button>
+      <button class="mini" onclick="MLOG.got('${t.id}')">got it</button>
+      <button class="x" onclick="MLOG.delTopic('${t.id}')" aria-label="Delete">×</button></div>`;}).join('')
+      :'<div class="empty">Seen something once and want another look? Type it above and tap ↻ Review again.</div>';
+
+    const weekAgo=dayKey(new Date(Date.now()-6*86400000));
+    const done=S.tasks.filter(t=>t.done&&(t.doneAt||'')>=weekAgo);
+    $('nDone').textContent=done.length||'';
+    $('done').innerHTML=done.length?done.map(t=>`
+      <div class="row done"><button class="box on" onclick="MLOG.check('${t.id}')" aria-label="Undo">✓</button>
+      <span class="t">${esc(t.title)}</span>
+      <span class="m">${toDate(t.doneAt).toLocaleDateString([], {weekday:'short'})}</span></div>`).join('')
+      :'<div class="empty">Log something with ✓ I did it and it shows here.</div>';
+  }
+  function updBtns(){ const on=!!$('txt').value.trim(); ['bDid','bTodo','bRev'].forEach(id=>$(id).disabled=!on); }
+  function showPair(){ $('pair').style.display='block'; }
+
+  // ---------- wire up ----------
+  $('subj').innerHTML=SUBJECTS.map(s=>`<button class="chip${s[0]===subject?' on':''}" data-s="${s[0]}"><span class="dot" style="background:var(${s[2]})"></span>${s[1]}</button>`).join('');
+  $('subj').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; subject=b.dataset.s; [...$('subj').children].forEach(c=>c.classList.toggle('on',c===b));});
+  $('txt').addEventListener('input',()=>{updBtns(); const t=$('txt'); t.style.height='auto'; t.style.height=t.scrollHeight+'px';});
+  $('bDid').onclick=()=>add('did'); $('bTodo').onclick=()=>add('todo'); $('bRev').onclick=()=>add('rev');
+  document.querySelectorAll('[data-cars]').forEach(b=>b.onclick=()=>{const d=day(),n=+b.dataset.cars,next=Math.max(0,d.cars+n),ch=next-d.cars; d.cars=next; d.carsQ=Math.max(0,d.carsQ+ch*((S.targets&&S.targets.carsPerPassage)||6)); changed();});
+  document.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const d=day(); d.uworld=Math.max(0,d.uworld+(+b.dataset.uw)); changed();});
+  $('bAnki').onclick=()=>{const d=day(); d.anki=!d.anki; changed();};
+  $('bBlock').onclick=()=>{const d=day(); d.block=!d.block; d.blockMin=d.block?(d.blockMin||((S.targets&&S.targets.blockMin)||90)):0; changed();};
+  $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="That doesn't look like the BCC share link. Copy it again from BCC's cloud icon.";return;} localStorage.setItem(LS_TOKEN,t); $('pair').style.display='none'; syncNow();};
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncNow(); });
+
+  try{ S=norm(JSON.parse(localStorage.getItem(LS_STATE)||'null')); }catch(e){ S=blank(); }
+  $('app').style.display='block'; render(); updBtns();
+  if(!token()){ setSync('not connected',true); showPair(); } else syncNow();
+  setInterval(()=>{ if(document.visibilityState==='visible') syncNow(); },60000);
+})();
+</script>
+</body>
+</html>
