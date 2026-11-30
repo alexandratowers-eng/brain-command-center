@@ -1,0 +1,13 @@
+{
+  "name": "MCAT Log",
+  "short_name": "MCAT Log",
+  "start_url": "./tracker.html",
+  "scope": "./tracker.html",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "icons": [
+    { "src": "mcat-icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "mcat-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
