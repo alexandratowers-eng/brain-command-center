@@ -404,7 +404,7 @@
       (d.practice?`<div style="font-size:10px;font-weight:800;color:var(--ghost);margin:2px">${vids?'2 THEN PRACTICE':'PRACTICE'}</div><div class="sub" style="margin:0 2px 8px;color:var(--ink2)">${esc(d.practice)}</div>`:'')+
       (ps.length?ps.map(p=>`<button class="touch${p.done?' on':''}" onclick="MLOG.touch('${p.code}','${p.stage}','${d.day}')">
         ${badge(p.code)}<span class="st">${STL[p.stage]}</span>
-        <span class="h">${esc(p.why||HOW[p.stage])}${p.fixed?' 🧪':''}<br>${esc((CAT[p.code]||[])[2]||'')}</span>${p.done?'✓':''}</button>`).join('')
+        <span class="h">${esc(p.why||HOW[p.stage])}${p.fixed&&/video|chem/i.test(p.why||'')?' 🧪':''}<br>${esc((CAT[p.code]||[])[2]||'')}</span>${p.done?'✓':''}</button>`).join('')
         :'<div class="empty">No touch today. '+(d.kind==='class'?'Class is the studying.':d.kind==='off'?'Off is off.':'Block as planned.')+'</div>');}).join('');
     $('nTouch').textContent=tot?`${dn}/${tot}`:'';
 
