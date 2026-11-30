@@ -96,14 +96,22 @@
   #dayLabel{font-size:17px;font-weight:800}
   #dayHint{font-size:12px;color:var(--mute)}
   #dayHint.past{color:var(--warn);font-weight:700}
-  .touch.on{background:var(--okbg)} .touch.on .st{color:var(--ok);text-decoration:line-through}
+  .subj{appearance:none;-webkit-appearance:none;border:1px solid transparent;background:none;font:inherit;font-size:11px;font-weight:700;color:var(--mute);padding:3px 4px;border-radius:6px}
+  .subj:focus{border-color:var(--line)}
+  .touch.on{background:var(--okbg)}
+  /* On a laptop or desktop: two columns instead of one long phone strip. */
+  @media (min-width:980px){
+    .wrap{max-width:1120px;padding:24px}
+    #app{columns:2;column-gap:14px}
+    #app .card{break-inside:avoid;display:inline-block;width:100%}
+  } .touch.on .st{color:var(--ok);text-decoration:line-through}
   details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;padding:6px 2px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub" style="font-size:11px">version 11.30c · notes + day back</div></div>
+    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub" style="font-size:11px">version 11.30d · notes + day back</div></div>
     <div id="sync">loading…</div>
   </header>
 
@@ -394,6 +402,7 @@
       if(!t.trim()){ S.notes=S.notes.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); return; }
       n.text=t.trim(); n.updatedAt=new Date().toISOString(); changed('Saved'); },
     pinNote(id){ const n=S.notes.find(x=>x.id===id); if(!n) return; n.pinned=!n.pinned; n.updatedAt=new Date().toISOString(); changed(n.pinned?'Pinned ★':'Unpinned'); },
+    subj(id,v){ const t=S.tasks.find(x=>x.id===id); if(t){ t.subject=v; changed('Moved to '+(short[v]||v)); } },
     delTopic(id){ if(!confirm('Delete this topic?')) return; S.topics=S.topics.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); }
   };
 
@@ -451,7 +460,7 @@
     $('open').innerHTML=open.length?open.map(t=>`
       <div class="row"><button class="box" onclick="MLOG.check('${t.id}')" aria-label="Done"></button>
       <span class="dot" style="background:${color[t.subject]||'var(--admin)'}"></span>
-      <span class="t">${esc(t.title)}</span><span class="m">${short[t.subject]||''}</span>${t.aamc!==undefined?badge(t.aamc):badge(guessAamc(t.title,t.subject),true)}
+      <span class="t">${esc(t.title)}</span><select class="m subj" aria-label="Subject" onchange="MLOG.subj('${t.id}',this.value)">${SUBJECTS.map(x=>`<option value="${x[0]}"${x[0]===t.subject?' selected':''}>${x[1]}</option>`).join('')}</select>${t.aamc!==undefined?badge(t.aamc):badge(guessAamc(t.title,t.subject),true)}
       <button class="x" onclick="MLOG.delTask('${t.id}')" aria-label="Delete">×</button></div>`).join('')
       :'<div class="empty">Nothing open. Nice.</div>';
 
