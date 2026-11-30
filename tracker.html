@@ -101,7 +101,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub" style="font-size:11px">version 11.30 · notes + day back</div></div>
+    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub" style="font-size:11px">version 11.30b · notes + day back</div></div>
     <div id="sync">loading…</div>
   </header>
 
@@ -288,11 +288,14 @@
     return localStorage.getItem('bcc_sync_token') || localStorage.getItem(LS_TOKEN) || null;
   }
   function pairFrom(val){
-    val=(val||'').trim(); const at=val.indexOf('#BCC:'); if(at>=0) val=decodeURIComponent(val.slice(at+1));
-    if(val.startsWith('BCC:')){ const p=val.split(':'); if(p.length>=3) return p.slice(2).join(':'); }
-    if(/^(gh[pousr]_|github_pat_)/.test(val)) return val;
-    return null;
+    // Forgiving on purpose: Messages and Notes mangle links (%23 for #, line
+    // breaks, a trailing space or period). Find the token wherever it is.
+    val=String(val||'').replace(/\s+/g,'');
+    try{ val=decodeURIComponent(val); }catch(e){}
+    const m=val.match(/(github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})/);
+    return m?m[1]:null;
   }
+
 
   // ---------- state ----------
   function blank(){ return {tasks:[],topics:[],touchLog:[],notes:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
@@ -492,9 +495,10 @@
   $('noteSec').addEventListener('click',e=>{const b=e.target.closest('[data-ns]'); if(b){noteSec=b.dataset.ns; render();}});
   $('dPrev').onclick=()=>{ sel=dayKey(new Date(toDate(curDay()).getTime()-86400000)); render(); };
   $('dNext').onclick=()=>{ const n=dayKey(new Date(toDate(curDay()).getTime()+86400000)); sel=n>=dayKey()?null:n; render(); };
-  $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="That doesn't look like the BCC share link. Copy it again from BCC's cloud icon.";return;} localStorage.setItem(LS_TOKEN,t); $('pair').style.display='none'; syncNow();};
+  $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="Couldn't find the key in that. On the Mac: BCC → cloud icon → Copy share link, then paste the whole thing here.";return;} localStorage.setItem(LS_TOKEN,t); $('pair').style.display='none'; syncNow();};
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncNow(); });
 
+  if(location.hash.length>5){ const t=pairFrom(location.hash); if(t){ localStorage.setItem(LS_TOKEN,t); } history.replaceState(null,'',location.pathname); }
   try{ S=norm(JSON.parse(localStorage.getItem(LS_STATE)||'null')); }catch(e){ S=blank(); }
   $('app').style.display='block'; render(); updBtns();
   if(!token()){ setSync('not connected',true); showPair(); } else syncNow();
