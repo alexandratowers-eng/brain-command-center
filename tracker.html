@@ -80,6 +80,13 @@
   .touch{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:6px;border:0;width:100%;font:inherit;color:var(--ink);text-align:left}
   .touch .st{font-weight:800;font-size:13px;letter-spacing:.04em;width:46px}
   .touch .h{flex:1;font-size:12.5px;color:var(--mute);min-width:0}
+  .sel{min-width:0;width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 8px;font:inherit;font-size:15px;max-width:100%}
+  .inp{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:11px;font:inherit;font-size:16px}
+  .go{flex-shrink:0;white-space:nowrap;border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;background:var(--btn);color:var(--card)}
+  .go:disabled{opacity:.35}
+  .note{padding:10px;border-radius:12px;background:var(--bg);margin-bottom:6px;font-size:15px;white-space:pre-wrap;display:flex;gap:8px;align-items:flex-start}
+  .note.pin{background:rgba(245,165,36,.12)}
+  .ghd{display:flex;gap:8px;align-items:center;margin:12px 2px 6px;font-size:13px;color:var(--mute)}
   .touch.on{background:var(--okbg)} .touch.on .st{color:var(--ok);text-decoration:line-through}
   details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;padding:6px 2px}
 </style>
@@ -125,6 +132,21 @@
       <h2>Touches <span id="nTouch" style="text-transform:none;letter-spacing:0"></span></h2>
       <div class="sub" style="margin:-4px 2px 8px">Which AAMC category to touch, on blocks already on your calendar. 20 min each. Tap when done.</div>
       <div id="touches"></div>
+      <details style="margin-top:8px"><summary>Touched it another way? (video, random Qs, Anki…)</summary>
+        <div class="chips" id="kinds"></div>
+        <input class="inp" id="otWhat" placeholder="What, in a few words (optional)" autocomplete="off">
+        <div style="display:flex;gap:8px;margin-top:8px"><select class="sel" id="otCode" style="flex:1"></select><button class="go" id="otGo">Log touch</button></div>
+        <div id="otList" style="margin-top:8px"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Review notes <span id="nNotes"></span></h2>
+      <div class="sub" style="margin:-4px 2px 8px">Read before a block instead of flipping through Notability.</div>
+      <textarea id="noteTxt" rows="2" placeholder="One thing to remember"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><select class="sel" id="noteCode" style="flex:1"></select><button class="go" id="noteGo" disabled>Save note</button></div>
+      <div class="chips" id="noteSec"></div>
+      <div id="notes"></div>
     </div>
 
     <div class="card">
@@ -163,7 +185,9 @@
   const SEC_COLOR = {'B/B':'#30A46C','C/P':'#0A84FF','P/S':'#BF7AF0','CARS':'#F5A524','Skill':'#00A3B5'};
   const CAT = Object.fromEntries(AAMC.map(c=>[c[0],c]));
   const CODES = AAMC.map(c=>c[0]);
-  const STAGES = ['map','drill','quiz','qs'], STL = {map:'MAP',drill:'DRILL',quiz:'QUIZ',qs:'QS'};
+  const STAGES = ['map','drill','quiz','qs'], STL = {map:'MAP',drill:'DRILL',quiz:'QUIZ',qs:'QS',other:'OTHER'};
+  const KINDS = [['video','Video'],['qs','Random Qs'],['anki','Anki'],['reading','Reading'],['notes','Notes'],['other','Other']];
+  let otKind='video', noteSec='P/S';
   const HOW = {map:'1 MAP sheet or the video',drill:'2 DRILL, answers showing',quiz:'3 QUIZ, answers covered',qs:'10 UWorld Qs in this category'};
   const GAP = {1:7,2:10,3:14,4:21};
   const KEYWORDS = [
@@ -258,8 +282,8 @@
   }
 
   // ---------- state ----------
-  function blank(){ return {tasks:[],topics:[],touchLog:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
-  function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; s.touchLog=s.touchLog||[]; return s; }
+  function blank(){ return {tasks:[],topics:[],touchLog:[],notes:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
+  function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; s.touchLog=s.touchLog||[]; s.notes=s.notes||[]; return s; }
   function emptyDay(){ return {cars:0,carsQ:0,uworld:0,anki:false,ankiNew:0,block:false,blockMin:0,note:''}; }
   function day(k=dayKey()){ if(!S.log[k]) S.log[k]=emptyDay(); else S.log[k]={...emptyDay(),...S.log[k]}; return S.log[k]; }
 
@@ -280,6 +304,7 @@
       topics:[...topics.values()].filter(t=>!gone.has(t.id)),
       cards:byId(a.cards,b.cards).filter(c=>!gone.has(c.id)),
       touchLog:byId(a.touchLog,b.touchLog).filter(e=>!gone.has(e.id)),
+      notes:(()=>{const m=new Map();[...a.notes,...b.notes].forEach(n=>{const s=m.get(n.id); if(!s||(n.updatedAt||'')>=(s.updatedAt||'')) m.set(n.id,n);}); return [...m.values()].filter(n=>!gone.has(n.id));})(),
       scores:byId(a.scores,b.scores), log, classes, deleted,
       targets:{...a.targets,...b.targets}};
   }
@@ -339,6 +364,16 @@
     touch(code,stage,dayK){ const k=dayKey(), d=dayK<k?dayK:k; const hit=S.touchLog.find(e=>e.code===code&&e.day===dayK);
       if(hit){ S.touchLog=S.touchLog.filter(e=>e.id!==hit.id); S.deleted.push(hit.id); changed('Touch undone'); }
       else { S.touchLog.push({id:uid(),code,stage,day:d}); changed(code+' '+STL[stage]+' ✓'); } },
+    other(){ const what=$('otWhat').value.trim(), code=$('otCode').value||guessAamc(what); if(!code){toast('Pick the AAMC category');return;}
+      S.touchLog.push({id:uid(),code,stage:'other',day:dayKey(),kind:otKind,...(what?{what}:{})}); $('otWhat').value=''; $('otCode').value=''; changed(code+' touch ✓'); },
+    undoOther(id){ S.touchLog=S.touchLog.filter(e=>e.id!==id); S.deleted.push(id); changed('Touch undone'); },
+    addNote(){ const text=$('noteTxt').value.trim(), code=$('noteCode').value||guessAamc(text); if(!text) return; if(!code){toast('Pick the AAMC category');return;}
+      S.notes.unshift({id:uid(),code,text,createdAt:dayKey(),updatedAt:new Date().toISOString()}); $('noteTxt').value=''; $('noteCode').value=''; $('noteGo').disabled=true;
+      noteSec=(CAT[code]||[])[1]||noteSec; changed('Note saved'); },
+    editNote(id){ const n=S.notes.find(x=>x.id===id); if(!n) return; const t=prompt('Edit note (empty = delete)',n.text); if(t===null) return;
+      if(!t.trim()){ S.notes=S.notes.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); return; }
+      n.text=t.trim(); n.updatedAt=new Date().toISOString(); changed('Saved'); },
+    pinNote(id){ const n=S.notes.find(x=>x.id===id); if(!n) return; n.pinned=!n.pinned; n.updatedAt=new Date().toISOString(); changed(n.pinned?'Pinned ★':'Unpinned'); },
     delTopic(id){ if(!confirm('Delete this topic?')) return; S.topics=S.topics.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); }
   };
 
@@ -372,6 +407,20 @@
         <span class="h">${esc(p.why||HOW[p.stage])}${p.fixed?' 🧪':''}<br>${esc((CAT[p.code]||[])[2]||'')}</span>${p.done?'✓':''}</button>`).join('')
         :'<div class="empty">No touch today. '+(d.kind==='class'?'Class is the studying.':d.kind==='off'?'Off is off.':'Block as planned.')+'</div>');}).join('');
     $('nTouch').textContent=tot?`${dn}/${tot}`:'';
+
+    const wk=dayKey(new Date(Date.now()-6*86400000)), KL=Object.fromEntries(KINDS);
+    const ot=S.touchLog.filter(e=>e.stage==='other'&&e.day>=wk).sort((a,b)=>b.day.localeCompare(a.day));
+    $('otList').innerHTML=ot.map(e=>`<div class="row">${badge(e.code)}<span class="m">${KL[e.kind]||'Other'}</span><span class="t">${esc(e.what||'')}</span><button class="x" onclick="MLOG.undoOther('${e.id}')">×</button></div>`).join('');
+    $('kinds').innerHTML=KINDS.map(k=>`<button class="chip${k[0]===otKind?' on':''}" data-k="${k[0]}">${k[1]}</button>`).join('');
+    const SECS=[['P/S','Psych/Soc'],['B/B','Bio'],['C/P','Chem/Phys'],['CARS','CARS'],['Skill','Skills'],['all','All']];
+    const secOf=c=>(CAT[c]||[])[1]||'Skill';
+    $('nNotes').textContent=S.notes.length||'';
+    $('noteSec').innerHTML=SECS.map(x=>`<button class="chip${x[0]===noteSec?' on':''}" data-ns="${x[0]}">${x[1]} · ${x[0]==='all'?S.notes.length:S.notes.filter(n=>secOf(n.code)===x[0]).length}</button>`).join('');
+    const ns=S.notes.filter(n=>noteSec==='all'||secOf(n.code)===noteSec).sort((a,b)=>CODES.indexOf(a.code)-CODES.indexOf(b.code)||(!!b.pinned-!!a.pinned)||b.createdAt.localeCompare(a.createdAt));
+    let lastC='';
+    $('notes').innerHTML=ns.length?ns.map(n=>{const h=n.code!==lastC; lastC=n.code; return (h?`<div class="ghd">${badge(n.code)}<span>${esc((CAT[n.code]||[])[2]||'')}</span></div>`:'')+
+      `<div class="note${n.pinned?' pin':''}"><button class="x" style="color:${n.pinned?'#F5A524':'var(--ghost)'}" onclick="MLOG.pinNote('${n.id}')">${n.pinned?'★':'☆'}</button><span style="flex:1" onclick="MLOG.editNote('${n.id}')">${esc(n.text)}</span></div>`;}).join('')
+      :'<div class="empty">No notes here yet.</div>';
 
     const open=S.tasks.filter(t=>!t.done);
     $('nOpen').textContent=open.length||'';
@@ -416,6 +465,15 @@
   document.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const d=day(); d.uworld=Math.max(0,d.uworld+(+b.dataset.uw)); changed();});
   $('bAnki').onclick=()=>{const d=day(); d.anki=!d.anki; changed();};
   $('bBlock').onclick=()=>{const d=day(); d.block=!d.block; d.blockMin=d.block?(d.blockMin||((S.targets&&S.targets.blockMin)||90)):0; changed();};
+  const opts='<option value="">AAMC…</option>'+AAMC.map(c=>`<option value="${c[0]}">${c[0]} · ${esc(c[2])}</option>`).join('');
+  $('otCode').innerHTML=opts; $('noteCode').innerHTML=opts;
+  $('otWhat').addEventListener('input',()=>{ if(!$('otCode').dataset.set){ const g=guessAamc($('otWhat').value); $('otCode').value=g||''; } });
+  $('otCode').addEventListener('change',()=>{ $('otCode').dataset.set=$('otCode').value?'1':''; });
+  $('noteTxt').addEventListener('input',()=>{ $('noteGo').disabled=!$('noteTxt').value.trim(); if(!$('noteCode').dataset.set){ const g=guessAamc($('noteTxt').value); $('noteCode').value=g||''; } });
+  $('noteCode').addEventListener('change',()=>{ $('noteCode').dataset.set=$('noteCode').value?'1':''; });
+  $('otGo').onclick=()=>{MLOG.other(); delete $('otCode').dataset.set;}; $('noteGo').onclick=()=>{MLOG.addNote(); delete $('noteCode').dataset.set;};
+  $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]'); if(b){otKind=b.dataset.k; render();}});
+  $('noteSec').addEventListener('click',e=>{const b=e.target.closest('[data-ns]'); if(b){noteSec=b.dataset.ns; render();}});
   $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="That doesn't look like the BCC share link. Copy it again from BCC's cloud icon.";return;} localStorage.setItem(LS_TOKEN,t); $('pair').style.display='none'; syncNow();};
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncNow(); });
 
