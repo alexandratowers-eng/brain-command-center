@@ -87,6 +87,13 @@
   .note{padding:10px;border-radius:12px;background:var(--bg);margin-bottom:6px;font-size:15px;white-space:pre-wrap;display:flex;gap:8px;align-items:flex-start}
   .note.pin{background:rgba(245,165,36,.12)}
   .ghd{display:flex;gap:8px;align-items:center;margin:12px 2px 6px;font-size:13px;color:var(--mute)}
+  .daynav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+  .daynav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:24px;line-height:1;font-weight:700}
+  .daynav button:disabled{opacity:.25}
+  .daynav > div{text-align:center;flex:1}
+  #dayLabel{font-size:17px;font-weight:800}
+  #dayHint{font-size:12px;color:var(--mute)}
+  #dayHint.past{color:var(--warn);font-weight:700}
   .touch.on{background:var(--okbg)} .touch.on .st{color:var(--ok);text-decoration:line-through}
   details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;padding:6px 2px}
 </style>
@@ -94,7 +101,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div></div>
+    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub" style="font-size:11px">version 11.30 · notes + day back</div></div>
     <div id="sync">loading…</div>
   </header>
 
@@ -108,7 +115,11 @@
 
   <div id="app" style="display:none">
     <div class="card">
-      <h2>Add <span id="dayLabel" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="daynav">
+        <button id="dPrev" aria-label="Day before">‹</button>
+        <div><div id="dayLabel"></div><div id="dayHint"></div></div>
+        <button id="dNext" aria-label="Next day">›</button>
+      </div>
       <textarea id="txt" rows="1" placeholder="What did you do, or want to do?"></textarea>
       <div class="chips" id="subj"></div>
       <div class="acts">
@@ -119,7 +130,7 @@
     </div>
 
     <div class="card">
-      <h2>Today <span id="qcount" style="text-transform:none;letter-spacing:0"></span></h2>
+      <h2><span id="todayH">Today</span> <span id="qcount" style="text-transform:none;letter-spacing:0"></span></h2>
       <div class="today">
         <div class="tile" id="tCars"><div class="k">CARS passages</div><div class="v" id="vCars">0</div><div class="ctl"><button class="mini" data-cars="-1">−</button><button class="mini ok" data-cars="1">+1</button></div></div>
         <div class="tile" id="tUw"><div class="k">UWorld questions</div><div class="v" id="vUw">0</div><div class="ctl"><button class="mini" data-uw="-1">−1</button><button class="mini ok" data-uw="5">+5</button><button class="mini ok" data-uw="10">+10</button></div></div>
@@ -268,6 +279,8 @@
   const daysBetween = (a,b) => Math.round((toDate(b)-toDate(a))/86400000);
 
   let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false;
+  let sel = null; // the day being logged; null = today (follows midnight)
+  const curDay = () => sel || dayKey();
 
   // ---------- token: reuse BCC's if this device is synced ----------
   function token(){
@@ -285,7 +298,7 @@
   function blank(){ return {tasks:[],topics:[],touchLog:[],notes:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
   function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; s.touchLog=s.touchLog||[]; s.notes=s.notes||[]; return s; }
   function emptyDay(){ return {cars:0,carsQ:0,uworld:0,anki:false,ankiNew:0,block:false,blockMin:0,note:''}; }
-  function day(k=dayKey()){ if(!S.log[k]) S.log[k]=emptyDay(); else S.log[k]={...emptyDay(),...S.log[k]}; return S.log[k]; }
+  function day(k=curDay()){ if(!S.log[k]) S.log[k]=emptyDay(); else S.log[k]={...emptyDay(),...S.log[k]}; return S.log[k]; }
 
   function merge(a,b){
     a=norm(a); b=norm(b);
@@ -349,7 +362,7 @@
 
   // ---------- actions ----------
   function add(kind){
-    const text=$('txt').value.trim(); if(!text) return; const k=dayKey();
+    const text=$('txt').value.trim(); if(!text) return; const k=curDay();
     const aamc=guessAamc(text,subject), ex=aamc?{aamc}:{};
     if(kind==='rev') S.topics.unshift({id:uid(),text,subject:subject==='Admin'?'Review':subject,createdAt:k,reviews:[],done:false,...ex});
     else S.tasks.unshift({id:uid(),title:text,subject,done:kind==='did',createdAt:k,doneAt:kind==='did'?k:null,...ex});
@@ -357,15 +370,15 @@
     changed(kind==='did'?'Logged ✓':kind==='rev'?'Parked for review':'Added to do');
   }
   window.MLOG={
-    check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?dayKey():null; changed(t.done?'Done ✓':'Back on the list'); },
+    check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?curDay():null; changed(t.done?'Done ✓':'Back on the list'); },
     delTask(id){ if(!confirm('Delete this?')) return; S.tasks=S.tasks.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); },
-    review(id){ const t=S.topics.find(x=>x.id===id); if(t&&!t.reviews.includes(dayKey())){ t.reviews.push(dayKey()); changed('Reviewed ↻'); } },
+    review(id){ const t=S.topics.find(x=>x.id===id); if(t&&!t.reviews.includes(curDay())){ t.reviews.push(curDay()); changed('Reviewed ↻'); } },
     got(id){ const t=S.topics.find(x=>x.id===id); if(t){ t.done=!t.done; changed(t.done?'Got it, retired':'Back in review'); } },
-    touch(code,stage,dayK){ const k=dayKey(), d=dayK<k?dayK:k; const hit=S.touchLog.find(e=>e.code===code&&e.day===dayK);
+    touch(code,stage,dayK){ const k=curDay(), d=dayK<k?dayK:k; const hit=S.touchLog.find(e=>e.code===code&&e.day===dayK);
       if(hit){ S.touchLog=S.touchLog.filter(e=>e.id!==hit.id); S.deleted.push(hit.id); changed('Touch undone'); }
       else { S.touchLog.push({id:uid(),code,stage,day:d}); changed(code+' '+STL[stage]+' ✓'); } },
     other(){ const what=$('otWhat').value.trim(), code=$('otCode').value||guessAamc(what); if(!code){toast('Pick the AAMC category');return;}
-      S.touchLog.push({id:uid(),code,stage:'other',day:dayKey(),kind:otKind,...(what?{what}:{})}); $('otWhat').value=''; $('otCode').value=''; changed(code+' touch ✓'); },
+      S.touchLog.push({id:uid(),code,stage:'other',day:curDay(),kind:otKind,...(what?{what}:{})}); $('otWhat').value=''; $('otCode').value=''; changed(code+' touch ✓'); },
     undoOther(id){ S.touchLog=S.touchLog.filter(e=>e.id!==id); S.deleted.push(id); changed('Touch undone'); },
     addNote(){ const text=$('noteTxt').value.trim(), code=$('noteCode').value||guessAamc(text); if(!text) return; if(!code){toast('Pick the AAMC category');return;}
       S.notes.unshift({id:uid(),code,text,createdAt:dayKey(),updatedAt:new Date().toISOString()}); $('noteTxt').value=''; $('noteCode').value=''; $('noteGo').disabled=true;
@@ -379,9 +392,12 @@
 
   // ---------- render ----------
   function render(){
-    const k=dayKey(), d=S.log[k]?{...emptyDay(),...S.log[k]}:emptyDay();
+    const today=dayKey(); if(sel&&sel>=today) sel=null;
+    const k=curDay(), d=S.log[k]?{...emptyDay(),...S.log[k]}:emptyDay(), back=daysBetween(k,today);
     $('dayLabel').textContent=toDate(k).toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
-    $('countdown').textContent=`${daysBetween(k,TEST_DATE)} days to test`;
+    $('dayHint').textContent=back===0?'Today':back===1?'Yesterday · logging goes here':back+' days ago · logging goes here';
+    $('dayHint').classList.toggle('past',back>0); $('todayH').textContent=back===0?'Today':toDate(k).toLocaleDateString([], {weekday:'long'}); $('dNext').disabled=back===0;
+    $('countdown').textContent=`${daysBetween(today,TEST_DATE)} days to test`;
     $('vCars').textContent=d.cars; $('vUw').textContent=d.uworld;
     $('vAnki').textContent=d.anki?'cleared ✓':'not yet'; $('bAnki').textContent=d.anki?'undo':'cleared';
     $('vBlock').textContent=d.block?'done ✓':'not yet'; $('bBlock').textContent=d.block?'undo':'done';
@@ -395,7 +411,7 @@
     const shown=PLAN.filter(d=>d.day>=k&&(d.day===k||(plan[d.day]||[]).length)).filter((d,i,arr)=>d.day===k||arr.findIndex(x=>x.day!==k)===i).slice(0,2);
     let tot=0,dn=0;
     $('touches').innerHTML=shown.map(d=>{const ps=plan[d.day]||[]; tot+=ps.length; dn+=ps.filter(p=>p.done).length;
-      const lbl=d.day===k?'Today':toDate(d.day).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+      const lbl=d.day===today?'Today':toDate(d.day).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
       const LN={'B/B':'Bio','C/P':'Chem/Phys','P/S':'Psych/Soc'}, lc=SEC_COLOR[(d.lane||[])[0]]||'var(--mute)';
       const vids=(d.videos||[]).map(v=>`<div class="sub" style="margin:0 2px 4px">▶ <b style="color:var(--ink)">${esc(v.t)}</b> · ${v.mins>=60?Math.floor(v.mins/60)+' hr':v.mins+' min'}<br><span style="font-size:12px">${esc(v.how)}</span></div>`).join('');
       return `<div class="tday"><b style="white-space:nowrap">${lbl}</b><span>${esc(d.when)}</span></div>`+
@@ -444,7 +460,7 @@
       <button class="x" onclick="MLOG.delTopic('${t.id}')" aria-label="Delete">×</button></div>`;}).join('')
       :'<div class="empty">Seen something once and want another look? Type it above and tap ↻ Review again.</div>';
 
-    const weekAgo=dayKey(new Date(Date.now()-6*86400000));
+    const weekAgo=dayKey(new Date(toDate(k).getTime()-6*86400000));
     const done=S.tasks.filter(t=>t.done&&(t.doneAt||'')>=weekAgo);
     $('nDone').textContent=done.length||'';
     $('done').innerHTML=done.length?done.map(t=>`
@@ -474,6 +490,8 @@
   $('otGo').onclick=()=>{MLOG.other(); delete $('otCode').dataset.set;}; $('noteGo').onclick=()=>{MLOG.addNote(); delete $('noteCode').dataset.set;};
   $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]'); if(b){otKind=b.dataset.k; render();}});
   $('noteSec').addEventListener('click',e=>{const b=e.target.closest('[data-ns]'); if(b){noteSec=b.dataset.ns; render();}});
+  $('dPrev').onclick=()=>{ sel=dayKey(new Date(toDate(curDay()).getTime()-86400000)); render(); };
+  $('dNext').onclick=()=>{ const n=dayKey(new Date(toDate(curDay()).getTime()+86400000)); sel=n>=dayKey()?null:n; render(); };
   $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="That doesn't look like the BCC share link. Copy it again from BCC's cloud icon.";return;} localStorage.setItem(LS_TOKEN,t); $('pair').style.display='none'; syncNow();};
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') syncNow(); });
 
