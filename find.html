@@ -56,7 +56,7 @@
     Can't find it in 3 minutes? Stop looking. Tap the <b>backup</b> link on that topic and watch that instead, then add the topic to <b>Review again</b> in the tracker. Searching isn't studying.
   </div>
 
-  <input id="q" type="search" placeholder="Type a topic: kidney, ligand, ADH, nephron…" autocomplete="off">
+  <input id="q" type="search" placeholder="Type a topic: kidney, ligand, Hardy-Weinberg…" autocomplete="off">
 
   <div id="topics"></div>
 
@@ -89,7 +89,7 @@
       bremPath:'Course menu › Bonus Modules › look for Kidney / Renal (Ms. Brem)',
       backup:[['Khan Academy: nephron and the kidney', khan('nephron kidney')],
               ['YouTube: kidney MCAT review', yt('kidney nephron MCAT review')]],
-      sheets:['Bio › 1 MAP - Body Systems', 'Bio › 2 DRILL - Hormones, Pressures & Pathways (ADH, aldosterone)', 'Bio › 3 QUIZ - Hormones, Pressures & Pathways'],
+      sheets:['Bio › 2 DRILL - Hormones, Pressures & Pathways (ADH, aldosterone)', 'Bio › 3 QUIZ - Hormones, Pressures & Pathways', 'Bio › 1 MAP - Body Systems (CHECK last)'],
       notes:['Notability › MCAT › Kidney Self Prep', 'Kaplan 515-12: CARS in Sciences, Kidneys, Thermo-Bioenergetics (handout + your notes)'],
       after:'10 UWorld Bio Qs filtered to Renal/Urinary, then tap 3B in Touchpoints.'
     },
@@ -100,9 +100,20 @@
       bremPath:'Course menu › Bonus Modules › look for Ligands (Ms. Brem)',
       backup:[['Khan Academy: ligand binding and receptors', khan('ligand receptor binding')],
               ['YouTube: ligand binding cooperativity MCAT', yt('ligand binding cooperativity MCAT')]],
-      sheets:['Biochem › 2 DRILL - Amino Acids, Enzymes & Metabolism', 'Biochem › 3 QUIZ - Amino Acids, Enzymes & Metabolism', 'Bio › 4 FIGURE - Oxyhemoglobin Dissociation Curve (cooperativity)'],
-      notes:['Notability › MCAT › Enzymes', 'Notability › MCAT › Enzyme Kinetics Study tools vid'],
+      sheets:['Biochem › 2 HOOK - Ligands (key and lock)  ← start here', 'Biochem › 2 DRILL - Amino Acids, Enzymes & Metabolism', 'Biochem › 3 QUIZ - Amino Acids, Enzymes & Metabolism', 'Bio › 4 FIGURE - Oxyhemoglobin Dissociation Curve (cooperativity)'],
+      notes:['Notability › MCAT › Brem › Class Sheets › 2 HOOK - Ligands (key and lock)', 'Notability › MCAT › Enzymes', 'Notability › MCAT › Enzyme Kinetics Study tools vid'],
       after:'10 UWorld Biochem Qs on enzymes/binding, then tap 1A in Touchpoints.'
+    },
+    {
+      id:'hw', title:'Hardy-Weinberg', code:'1C', subj:'Bio', color:'var(--bio)',
+      words:'hardy weinberg hardy-weinberg allele frequency genotype frequency p q 2pq carrier population genetics evolution drift founder bottleneck equilibrium',
+      brem:null,
+      bremPath:'Course menu › search the Bio / Genetics classes for Hardy-Weinberg',
+      backup:[['Khan Academy: Hardy-Weinberg equation', khan('hardy weinberg')],
+              ['YouTube: Hardy-Weinberg MCAT', yt('hardy weinberg MCAT')]],
+      sheets:['Bio › 2 HOOK - Hardy-Weinberg (marble jar)  ← start here'],
+      notes:['Notability › MCAT › Brem › Class Sheets › 2 HOOK - Hardy-Weinberg (marble jar)'],
+      after:'10 UWorld Bio Qs on genetics/evolution, then tap 1C in Touchpoints.'
     }
   ];
 
@@ -113,13 +124,14 @@
   $('topics').innerHTML = TOPICS.map(t => `
     <div class="card topic" data-w="${esc((t.title+' '+t.words+' '+t.code).toLowerCase())}" style="--c:${t.color}">
       <div class="head"><span class="code">${t.code}</span><h2>${esc(t.title)}</h2><span class="subj">${t.subj}</span></div>
-      <div class="row"><div class="k">1 Watch</div><div class="v">${
+      <div class="row"><div class="k">1 Learn</div><div class="v">${
         t.brem ? `<a href="${t.brem[1]}" target="_blank" rel="noopener">${esc(t.brem[0])}</a><span class="p">Ms. Brem</span>`
                : `<span class="todo">Brem video: not linked yet</span><span class="p">Where to look:</span><span class="path">${esc(t.bremPath)}</span>`
       }</div></div>
       <div class="row"><div class="k">Backup</div><div class="v"><ul class="list">${t.backup.map(link).join('')}</ul></div></div>
-      <div class="row"><div class="k">2 Practice</div><div class="v">${esc(t.after)}</div></div>
-      <div class="row"><div class="k">Your sheets</div><div class="v"><ul class="list">${t.sheets.map(s=>`<li><span class="path">${esc(s)}</span></li>`).join('')}</ul><span class="p">In OneDrive › 01_MCAT › 3 - TEST YOURSELF</span></div></div>
+      <div class="row"><div class="k">3 Apply</div><div class="v">${esc(t.after)}</div></div>
+      <div class="row"><div class="k">2 Recall</div><div class="v">Close everything. On a blank page, redraw it and say the hook out loud. Then check.</div></div>
+      <div class="row"><div class="k">Your sheets</div><div class="v"><ul class="list">${t.sheets.map(s=>`<li><span class="path">${esc(s)}</span></li>`).join('')}</ul><span class="p">In OneDrive › 01_MCAT › 3 - TEST YOURSELF. HOOK first, MAP last.</span></div></div>
       <div class="row"><div class="k">Your notes</div><div class="v"><ul class="list">${t.notes.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div></div>
     </div>`).join('');
 
