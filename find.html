@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Find It · MCAT</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<!--
+  Find It: one page that answers "where is the video / sheet / note for X?"
+  so a study block never turns into a search session. Add a topic by adding
+  an entry to TOPICS below. Public page: no names, no tokens, only links.
+-->
+<style>
+  :root{--bg:#F5F5F7;--card:#fff;--line:#E5E5EA;--ink:#1C1C1E;--ink2:#48484A;--mute:#8E8E93;--ghost:#C7C7CC;
+    --bio:#0A84FF;--biochem:#0FA3A3;--gchem:#30A46C;--orgo:#F07F1A;--math:#E5484D;--phys:#8E4EC6;--ps:#E8489A;--cars:#C9A227;--warn:#C2410C}
+  @media (prefers-color-scheme:dark){:root{--bg:#1C1C1E;--card:#2C2C2E;--line:#3A3A3C;--ink:#F2F2F7;--ink2:#D1D1D6;--mute:#98989D;--ghost:#636366}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 14px}
+  h1{font-size:28px;margin:4px 2px 2px;letter-spacing:-.02em}
+  .sub{color:var(--mute);font-size:14px;margin:0 2px 14px}
+  .rule{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+  .rule b{font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  #q{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:17px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--c)}
+  .head{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px;flex-wrap:wrap}
+  .head h2{font-size:19px;margin:0}
+  .code{font:800 11px ui-monospace,Menlo,monospace;color:#fff;background:var(--c);border-radius:5px;padding:2px 6px}
+  .subj{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+  .row{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .k{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+  .v{font-size:15px}
+  .v a{color:var(--ink);font-weight:650;text-decoration:none;border-bottom:1.5px solid var(--c)}
+  .v .p{font-size:13px;color:var(--mute);display:block;margin-top:1px}
+  .v .path{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink2);background:var(--bg);border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px;word-break:break-word}
+  .todo{color:var(--warn);font-weight:700}
+  .list{margin:0;padding:0;list-style:none}
+  .list li{margin:2px 0}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}
+  td:first-child{font-weight:700;width:38%}
+  td a{color:var(--ink);font-weight:650}
+  .hide{display:none}
+  @media print{body{background:#fff}#q{display:none}.card,.rule{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Find It</h1>
+  <div class="sub">Where the video, sheet and note live for each topic. Tap and go.</div>
+
+  <div class="rule"><b>3 minute rule</b><br>
+    Can't find it in 3 minutes? Stop looking. Tap the <b>backup</b> link on that topic and watch that instead, then add the topic to <b>Review again</b> in the tracker. Searching isn't studying.
+  </div>
+
+  <input id="q" type="search" placeholder="Type a topic: kidney, ligand, ADH, nephron…" autocomplete="off">
+
+  <div id="topics"></div>
+
+  <div class="card" style="--c:var(--ink)">
+    <div class="head"><h2>Everyday links</h2></div>
+    <table>
+      <tr><td>MCAT Log (tracker)</td><td><a href="tracker.html">Open the tracker</a></td></tr>
+      <tr><td>Brem course</td><td><a href="https://bremmethod.xperiencify.io/" target="_blank" rel="noopener">bremmethod.xperiencify.io</a><span class="p" style="display:block;color:var(--mute);font-size:13px">Sign in, then use the Task List. Bonus modules and Back to Basics are in the course menu.</span></td></tr>
+      <tr><td>UWorld</td><td><a href="https://www.uworld.com/" target="_blank" rel="noopener">uworld.com</a></td></tr>
+      <tr><td>AAMC practice</td><td><a href="https://students-residents.aamc.org/" target="_blank" rel="noopener">students-residents.aamc.org</a></td></tr>
+      <tr><td>Daily CARS passage</td><td><a href="https://jackwestin.com/" target="_blank" rel="noopener">jackwestin.com</a></td></tr>
+      <tr><td>Your sheets (OneDrive)</td><td><span class="path">01_MCAT › 3 - TEST YOURSELF › subject</span></td></tr>
+      <tr><td>Kaplan handouts</td><td><span class="path">01_MCAT › 5 - LOOK IT UP › Kaplan 515+ Handouts</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  const enc = s => encodeURIComponent(s);
+  const khan = q => `https://www.khanacademy.org/search?page_search_query=${enc(q)}`;
+  const yt = q => `https://www.youtube.com/results?search_query=${enc(q)}`;
+
+  // One entry per topic. brem: [title, url] once known; null = not linked yet.
+  const TOPICS = [
+    {
+      id:'kidney', title:'Kidney & nephron', code:'3B', subj:'Bio', color:'var(--bio)',
+      words:'kidney renal nephron urine urinary adh aldosterone raas glomerulus loop of henle collecting duct filtration excretory osmoregulation',
+      brem:null,
+      bremPath:'Course menu › Bonus Modules › look for Kidney / Renal (Ms. Brem)',
+      backup:[['Khan Academy: nephron and the kidney', khan('nephron kidney')],
+              ['YouTube: kidney MCAT review', yt('kidney nephron MCAT review')]],
+      sheets:['Bio › 1 MAP - Body Systems', 'Bio › 2 DRILL - Hormones, Pressures & Pathways (ADH, aldosterone)', 'Bio › 3 QUIZ - Hormones, Pressures & Pathways'],
+      notes:['Notability › MCAT › Kidney Self Prep', 'Kaplan 515-12: CARS in Sciences, Kidneys, Thermo-Bioenergetics (handout + your notes)'],
+      after:'10 UWorld Bio Qs filtered to Renal/Urinary, then tap 3B in Touchpoints.'
+    },
+    {
+      id:'ligand', title:'Ligands & binding', code:'1A', subj:'Biochem', color:'var(--biochem)',
+      words:'ligand ligands binding receptor receptors cooperativity hill coefficient allosteric affinity kd dissociation constant hemoglobin oxygen binding enzyme substrate signal transduction gpcr complex ion coordination',
+      brem:null,
+      bremPath:'Course menu › Bonus Modules › look for Ligands (Ms. Brem)',
+      backup:[['Khan Academy: ligand binding and receptors', khan('ligand receptor binding')],
+              ['YouTube: ligand binding cooperativity MCAT', yt('ligand binding cooperativity MCAT')]],
+      sheets:['Biochem › 2 DRILL - Amino Acids, Enzymes & Metabolism', 'Biochem › 3 QUIZ - Amino Acids, Enzymes & Metabolism', 'Bio › 4 FIGURE - Oxyhemoglobin Dissociation Curve (cooperativity)'],
+      notes:['Notability › MCAT › Enzymes', 'Notability › MCAT › Enzyme Kinetics Study tools vid'],
+      after:'10 UWorld Biochem Qs on enzymes/binding, then tap 1A in Touchpoints.'
+    }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const link = ([t,u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`;
+
+  $('topics').innerHTML = TOPICS.map(t => `
+    <div class="card topic" data-w="${esc((t.title+' '+t.words+' '+t.code).toLowerCase())}" style="--c:${t.color}">
+      <div class="head"><span class="code">${t.code}</span><h2>${esc(t.title)}</h2><span class="subj">${t.subj}</span></div>
+      <div class="row"><div class="k">1 Watch</div><div class="v">${
+        t.brem ? `<a href="${t.brem[1]}" target="_blank" rel="noopener">${esc(t.brem[0])}</a><span class="p">Ms. Brem</span>`
+               : `<span class="todo">Brem video: not linked yet</span><span class="p">Where to look:</span><span class="path">${esc(t.bremPath)}</span>`
+      }</div></div>
+      <div class="row"><div class="k">Backup</div><div class="v"><ul class="list">${t.backup.map(link).join('')}</ul></div></div>
+      <div class="row"><div class="k">2 Practice</div><div class="v">${esc(t.after)}</div></div>
+      <div class="row"><div class="k">Your sheets</div><div class="v"><ul class="list">${t.sheets.map(s=>`<li><span class="path">${esc(s)}</span></li>`).join('')}</ul><span class="p">In OneDrive › 01_MCAT › 3 - TEST YOURSELF</span></div></div>
+      <div class="row"><div class="k">Your notes</div><div class="v"><ul class="list">${t.notes.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div></div>
+    </div>`).join('');
+
+  $('q').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.topic').forEach(c => c.classList.toggle('hide', !!q && !q.split(/\s+/).every(w => c.dataset.w.includes(w))));
+  });
+  const h = location.hash.slice(1); if (h) { $('q').value = h; $('q').dispatchEvent(new Event('input')); }
+})();
+</script>
+</body>
+</html>
