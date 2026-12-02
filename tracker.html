@@ -102,16 +102,36 @@
   /* On a laptop or desktop: two columns instead of one long phone strip. */
   @media (min-width:980px){
     .wrap{max-width:1120px;padding:24px}
-    #app{columns:2;column-gap:14px}
-    #app .card{break-inside:avoid;display:inline-block;width:100%}
+    #app{display:grid;grid-template-columns:1.2fr 1fr;gap:0 14px;align-items:start}
+    #app > .card:nth-child(1){grid-column:1;grid-row:1 / span 2}
   } .touch.on .st{color:var(--ok);text-decoration:line-through}
   details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;padding:6px 2px}
+  details.fold summary{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:2px;list-style:none;display:flex;justify-content:space-between}
+  details.fold summary::after{content:'›';font-size:18px;line-height:12px;transform:rotate(90deg);transition:transform .15s}
+  details.fold[open] summary::after{transform:rotate(-90deg)}
+  details.fold summary span{text-transform:none;letter-spacing:0;margin-left:6px;margin-right:auto}
+  .blk{border-radius:14px;background:var(--bg);padding:12px;margin-bottom:10px;position:relative;overflow:hidden}
+  .blk .band{position:absolute;left:0;right:0;top:0;height:5px}
+  .blk .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+  .blk .ttl{font-size:17px;font-weight:800;margin:2px 0 4px;line-height:1.25}
+  .blk.small .ttl{font-size:14.5px}
+  .mv{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:9px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:700}
+  .lbl{font-size:10px;font-weight:800;color:var(--ghost);letter-spacing:.07em;margin:8px 0 4px}
+  .stg{font-size:10px;font-weight:800;letter-spacing:.05em;border:1.5px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--card);color:var(--ink2);font-family:inherit;flex-shrink:0}
+  .stg.g{border-style:dashed;color:var(--mute);background:none}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:20}
+  .sheet.show{display:flex}
+  .sheetIn{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+  .dgrid button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:8px 2px;font:inherit;font-size:13px;font-weight:700}
+  .dgrid button.here{border-color:var(--ink)}
+  .dgrid button small{display:block;font-weight:500;color:var(--mute);font-size:11px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub"><a href="find.html" style="color:inherit;font-weight:700">🔎 Find It: where every video lives</a></div><div class="sub" style="font-size:11px">version 11.30e · notes + day back</div></div>
+    <div><h1>MCAT Log</h1><div class="sub" id="countdown"></div><div class="sub"><a href="find.html" style="color:inherit;font-weight:700">🔎 Find It: where every video lives</a></div><div class="sub" style="font-size:11px">version 12.02 · move blocks + touches count themselves</div></div>
     <div id="sync">loading…</div>
   </header>
 
@@ -125,18 +145,25 @@
 
   <div id="app" style="display:none">
     <div class="card">
+      <h2 id="planH">Today's block</h2>
+      <div id="touches"></div>
+    </div>
+
+    <div class="card">
       <div class="daynav">
         <button id="dPrev" aria-label="Day before">‹</button>
         <div><div id="dayLabel"></div><div id="dayHint"></div></div>
         <button id="dNext" aria-label="Next day">›</button>
       </div>
-      <textarea id="txt" rows="1" placeholder="What did you do, or want to do?"></textarea>
+      <textarea id="txt" rows="1" placeholder="What did you do? ✓ counts the touch"></textarea>
       <div class="chips" id="subj"></div>
+      <div class="chips" id="stg" style="margin-top:-2px"></div>
       <div class="acts">
         <button class="b-did" id="bDid" disabled>✓ I did it</button>
         <button class="b-todo" id="bTodo" disabled>+ To do</button>
         <button class="b-rev" id="bRev" disabled>↻ Review again</button>
       </div>
+      <div class="sub" id="guess" style="margin:8px 2px 0;min-height:16px"></div>
     </div>
 
     <div class="card">
@@ -150,43 +177,36 @@
     </div>
 
     <div class="card">
-      <h2>Touches <span id="nTouch" style="text-transform:none;letter-spacing:0"></span></h2>
-      <div class="sub" style="margin:-4px 2px 8px">Learn → Recall → Apply → Check (MAP last). Tap when done.</div>
-      <div id="touches"></div>
-      <details style="margin-top:8px"><summary>Touched it another way? (video, random Qs, Anki…)</summary>
-        <div class="chips" id="kinds"></div>
-        <input class="inp" id="otWhat" placeholder="What, in a few words (optional)" autocomplete="off">
-        <div style="display:flex;gap:8px;margin-top:8px"><select class="sel" id="otCode" style="flex:1"></select><button class="go" id="otGo">Log touch</button></div>
-        <div id="otList" style="margin-top:8px"></div>
-      </details>
-    </div>
-
-    <div class="card">
-      <h2>Review notes <span id="nNotes"></span></h2>
-      <div class="sub" style="margin:-4px 2px 8px">Read before a block instead of flipping through Notability.</div>
-      <textarea id="noteTxt" rows="2" placeholder="One thing to remember"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px"><select class="sel" id="noteCode" style="flex:1"></select><button class="go" id="noteGo" disabled>Save note</button></div>
-      <div class="chips" id="noteSec"></div>
-      <div id="notes"></div>
-    </div>
-
-    <div class="card">
       <h2>To do <span id="nOpen"></span></h2>
       <div id="open"></div>
     </div>
 
     <div class="card">
-      <h2>Review again <span id="nTop"></span></h2>
-      <div class="sub" style="margin:-4px 2px 8px">Longest untouched on top. ↻ when you look at it again.</div>
-      <div id="topics"></div>
-    </div>
-
-    <div class="card">
       <h2>Done this week <span id="nDone"></span></h2>
+      <div class="sub" style="margin:-4px 2px 8px">Tap the stage to change what it counted as.</div>
       <div id="done"></div>
     </div>
+
+    <details class="card fold"><summary>Coming up <span id="nWeek"></span></summary>
+      <div class="sub" style="margin:4px 2px 8px">Tap Move on a block to put it on another day.</div>
+      <div id="week"></div>
+    </details>
+
+    <details class="card fold"><summary>Review again <span id="nTop"></span></summary>
+      <div class="sub" style="margin:4px 2px 8px">Longest untouched on top. ↻ counts as a RECALL touch.</div>
+      <div id="topics"></div>
+    </details>
+
+    <details class="card fold"><summary>Review notes <span id="nNotes"></span></summary>
+      <div class="sub" style="margin:4px 2px 8px">Read before a block instead of flipping through Notability.</div>
+      <textarea id="noteTxt" rows="2" placeholder="One thing to remember"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><select class="sel" id="noteCode" style="flex:1"></select><button class="go" id="noteGo" disabled>Save note</button></div>
+      <div class="chips" id="noteSec"></div>
+      <div id="notes"></div>
+    </details>
   </div>
 </div>
+<div class="sheet" id="sheet" onclick="if(event.target===this)MLOG.closeMove()"><div class="sheetIn" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -258,28 +278,57 @@
     const reached=STAGES.filter(s=>mine.some(e=>e.stage===s)).pop();
     return {code,next:nextStage(reached),score:age===null?2+(4-tier)*0.5:age/GAP[tier]};
   }
-  function buildPlan(log,from){
-    const sim=[...log], out={};
-    for(const d of PLAN){
+  // Stage from the words, same rules as derive.ts in the app.
+  const STAGE_WORDS=[[/\bmap\b|scan(ned)? for gaps|check(ed)? (the )?(map|gaps)/i,'map'],
+    [/uworld|\bqs\b|questions?|practice|passage|\bset\b|section test|full.?length|\bfl\d*\b|aamc|q ?bank|\bbank/i,'qs'],
+    [/quiz|recall|blank page|flash ?cards?|anki|self.?test|redr[ae]w|^review|re-?do/i,'quiz'],
+    [/video|watch|class|recording|lecture|lesson|session|hook|read|khan|learn|annotation|zoom|module/i,'drill']];
+  function guessStage(t){ for(const [re,st] of STAGE_WORDS) if(re.test(t)) return st; return 'other'; }
+  const codeOfTask=t=>t.aamc===''?undefined:(t.aamc||guessAamc(t.title,t.subject));
+  const stageOfTask=t=>t.stage||guessStage(t.title);
+  // Every touch: hand-logged, plus one per done item with a label, plus topic reviews.
+  function allTouches(){
+    const out=[...S.touchLog], seen=new Set(out.map(e=>e.code+'|'+e.stage+'|'+e.day));
+    const add=e=>{const k=e.code+'|'+e.stage+'|'+e.day; if(e.stage!=='other'&&seen.has(k)) return; seen.add(k); out.push(e);};
+    for(const t of S.tasks){ if(!t.done||!t.doneAt||t.subject==='Admin') continue; const c=codeOfTask(t); if(c) add({id:'auto-'+t.id,code:c,stage:stageOfTask(t),day:t.doneAt,what:t.title,auto:true}); }
+    for(const tp of S.topics){ const c=tp.aamc===''?undefined:(tp.aamc||guessAamc(tp.text,tp.subject)); if(c) for(const d of tp.reviews||[]) add({id:'auto-'+tp.id+'-'+d,code:c,stage:'quiz',day:d,what:'Reviewed: '+tp.text,auto:true}); }
+    return out;
+  }
+  // Plan days after moves. Same rules as effectiveBlocks() in the app.
+  const CAL=PLAN.map(d=>d.day);
+  function blocks(){
+    const mv=S.moves||{};
+    return PLAN.map(d=>{const m=mv[d.day];
+      if(!m||(m.to===d.day&&!m.when)) return {...d,origin:d.day,moved:false,changed:false,skipped:false};
+      if(m.to==='') return {...d,origin:d.day,moved:false,changed:true,skipped:true};
+      return {...d,day:m.to,when:m.when||d.when,origin:d.day,moved:m.to!==d.day,changed:true,skipped:false};
+    }).sort((a,b)=>a.day.localeCompare(b.day)||a.origin.localeCompare(b.origin));
+  }
+  function buildPlan(log,from,bs){
+    const sim=[...log], picksOut={}, extras={}, claimed=new Set();
+    for(const d of bs.filter(b=>!b.skipped)){
       const logged=log.filter(e=>e.day===d.day);
-      if(d.day<from){ out[d.day]=logged.map(e=>({code:e.code,stage:e.stage,done:e})); continue; }
+      if(d.day<from){ picksOut[d.origin]=[]; continue; }
       const picks=[], used=new Set();
       for(const sl of d.touches){
         let code=sl.code, stage=sl.stage;
         if(!code){
-          const lane=sl.prefer||d.lane||[]; const r=CODES.filter(c=>!used.has(c)&&c!=='CARS'&&(!lane.length||lane.includes(CAT[c][1]))).map(c=>statusFor(c,sim,d.day)).sort((a,b)=>{
+          const lane=sl.prefer||d.lane||[];
+          const hit=logged.find(e=>!claimed.has(e.id)&&!used.has(e.code)&&e.code!=='CARS'&&(!lane.length||lane.includes(CAT[e.code][1])));
+          if(hit){ used.add(hit.code); claimed.add(hit.id); picks.push({code:hit.code,stage:hit.stage,fixed:false,why:sl.why,done:hit}); continue; }
+          const r=CODES.filter(c=>!used.has(c)&&c!=='CARS'&&(!lane.length||lane.includes(CAT[c][1]))).map(c=>statusFor(c,sim,d.day)).sort((a,b)=>{
             const pa=(sl.prefer||[]).includes(CAT[a.code][1])?0.6:0, pb=(sl.prefer||[]).includes(CAT[b.code][1])?0.6:0;
             return (b.score+pb)-(a.score+pa)||CODES.indexOf(a.code)-CODES.indexOf(b.code);});
           code=r[0].code; stage=r[0].next;
         }
-        used.add(code); const done=logged.find(e=>e.code===code);
+        used.add(code); const done=logged.find(e=>e.code===code&&!claimed.has(e.id)); if(done) claimed.add(done.id);
         picks.push({code,stage:done?done.stage:(stage||'drill'),fixed:!!sl.code,why:sl.why,done});
         if(!done) sim.push({id:'sim',code,stage:stage||'drill',day:d.day});
       }
-      for(const e of logged) if(!picks.some(p=>p.done&&p.done.id===e.id)) picks.push({code:e.code,stage:e.stage,done:e});
-      out[d.day]=picks;
+      picksOut[d.origin]=picks;
     }
-    return out;
+    for(const day of CAL){ const rest=log.filter(e=>e.day===day&&!claimed.has(e.id)); if(rest.length) extras[day]=rest.map(e=>({code:e.code,stage:e.stage,done:e})); }
+    return {picks:picksOut,extras};
   }
   const short = Object.fromEntries(SUBJECTS.map(s=>[s[0],s[1]]));
   const color = Object.fromEntries(SUBJECTS.map(s=>[s[0],`var(${s[2]})`]));
@@ -290,7 +339,7 @@
   const toDate = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
   const daysBetween = (a,b) => Math.round((toDate(b)-toDate(a))/86400000);
 
-  let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false;
+  let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false, pickStage = null, moving = null;
   let sel = null; // the day being logged; null = today (follows midnight)
   const curDay = () => sel || dayKey();
 
@@ -310,8 +359,8 @@
 
 
   // ---------- state ----------
-  function blank(){ return {tasks:[],topics:[],touchLog:[],notes:[],deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
-  function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; s.touchLog=s.touchLog||[]; s.notes=s.notes||[]; return s; }
+  function blank(){ return {tasks:[],topics:[],touchLog:[],notes:[],moves:{},deleted:[],log:{},cards:[],classes:{},scores:[],targets:{questions:10,carsPerPassage:6,ankiNew:10,blockMin:90,testDate:TEST_DATE}}; }
+  function norm(s){ s={...blank(),...(s||{})}; s.topics=(s.topics||[]).map(t=>({reviews:[],done:false,...t})); s.deleted=s.deleted||[]; s.touchLog=s.touchLog||[]; s.notes=s.notes||[]; s.moves=s.moves||{}; return s; }
   function emptyDay(){ return {cars:0,carsQ:0,uworld:0,anki:false,ankiNew:0,block:false,blockMin:0,note:''}; }
   function day(k=curDay()){ if(!S.log[k]) S.log[k]=emptyDay(); else S.log[k]={...emptyDay(),...S.log[k]}; return S.log[k]; }
 
@@ -333,6 +382,7 @@
       cards:byId(a.cards,b.cards).filter(c=>!gone.has(c.id)),
       touchLog:byId(a.touchLog,b.touchLog).filter(e=>!gone.has(e.id)),
       notes:(()=>{const m=new Map();[...a.notes,...b.notes].forEach(n=>{const s=m.get(n.id); if(!s||(n.updatedAt||'')>=(s.updatedAt||'')) m.set(n.id,n);}); return [...m.values()].filter(n=>!gone.has(n.id));})(),
+      moves:(()=>{const o={...a.moves}; Object.entries(b.moves).forEach(([k,m])=>{ if(!o[k]||(m.at||'')>=(o[k].at||'')) o[k]=m; }); return o;})(),
       scores:byId(a.scores,b.scores), log, classes, deleted,
       targets:{...a.targets,...b.targets}};
   }
@@ -380,16 +430,22 @@
     const text=$('txt').value.trim(); if(!text) return; const k=curDay();
     const aamc=guessAamc(text,subject), ex=aamc?{aamc}:{};
     if(kind==='rev') S.topics.unshift({id:uid(),text,subject:subject==='Admin'?'Review':subject,createdAt:k,reviews:[],done:false,...ex});
-    else S.tasks.unshift({id:uid(),title:text,subject,done:kind==='did',createdAt:k,doneAt:kind==='did'?k:null,...ex});
-    $('txt').value=''; updBtns();
-    changed(kind==='did'?'Logged ✓':kind==='rev'?'Parked for review':'Added to do');
+    else S.tasks.unshift({id:uid(),title:text,subject,done:kind==='did',createdAt:k,doneAt:kind==='did'?k:null,...ex,...(kind==='did'&&pickStage?{stage:pickStage}:{})});
+    const st=pickStage||guessStage(text);
+    $('txt').value=''; pickStage=null; updBtns();
+    changed(kind==='did'?(aamc?`Logged ✓ · counts as ${aamc} ${st==='other'?'touch':STL[st]}`:'Logged ✓'):kind==='rev'?'Parked for review':'Added to do');
   }
   window.MLOG={
     check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?curDay():null; changed(t.done?'Done ✓':'Back on the list'); },
     delTask(id){ if(!confirm('Delete this?')) return; S.tasks=S.tasks.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); },
     review(id){ const t=S.topics.find(x=>x.id===id); if(t&&!t.reviews.includes(curDay())){ t.reviews.push(curDay()); changed('Reviewed ↻'); } },
     got(id){ const t=S.topics.find(x=>x.id===id); if(t){ t.done=!t.done; changed(t.done?'Got it, retired':'Back in review'); } },
-    touch(code,stage,dayK){ const k=curDay(), d=dayK<k?dayK:k; const hit=S.touchLog.find(e=>e.code===code&&e.day===dayK);
+    stage(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; const order=[...STAGES,'other'], cur=stageOfTask(t); t.stage=order[(order.indexOf(cur)+1)%order.length]; changed('Counts as '+(t.stage==='other'?'a touch':STL[t.stage])); },
+    openMove(origin){ moving=origin; renderMove(); $('sheet').classList.add('show'); },
+    closeMove(){ moving=null; $('sheet').classList.remove('show'); },
+    moveTo(to){ const w=($('mvWhen')||{}).value||''; S.moves[moving]={to,...(w.trim()?{when:w.trim()}:{}),at:new Date().toISOString()}; const o=moving; MLOG.closeMove(); changed(to===''?'Skipped':to===o?'Saved':'Moved to '+toDate(to).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})); },
+    putBack(){ S.moves[moving]={to:moving,at:new Date().toISOString()}; MLOG.closeMove(); changed('Put back'); },
+    touch(code,stage,dayK,auto){ if(auto){ toast('Counted from your log. Change it in Done.'); return; } const k=curDay(), d=dayK<k?dayK:k; const hit=S.touchLog.find(e=>e.code===code&&e.day===dayK);
       if(hit){ S.touchLog=S.touchLog.filter(e=>e.id!==hit.id); S.deleted.push(hit.id); changed('Touch undone'); }
       else { S.touchLog.push({id:uid(),code,stage,day:d}); changed(code+' '+STL[stage]+' ✓'); } },
     other(){ const what=$('otWhat').value.trim(), code=$('otCode').value||guessAamc(what); if(!code){toast('Pick the AAMC category');return;}
@@ -407,6 +463,32 @@
   };
 
   // ---------- render ----------
+  function pillHtml(p,dayK){ return `<button class="touch${p.done?' on':''}" onclick="MLOG.touch('${p.code}','${p.stage}','${dayK}',${p.done&&p.done.auto?1:0})">
+        ${badge(p.code)}<span class="st">${p.stage==='other'?'TOUCH':STL[p.stage]}</span>
+        <span class="h">${p.done&&p.done.auto?'from your log: '+esc(p.done.what||''):esc(HOW[p.stage]||'')}<br>${esc((CAT[p.code]||[])[2]||'')}</span>${p.done?'✓':''}</button>`; }
+  function blockHtml(b,ps,today,big){
+    const band=(b.subj||[]).length>1?'linear-gradient(90deg,'+b.subj.map((x,i)=>SUBJ_COLOR[x]+' '+(i*100/b.subj.length)+'%,'+SUBJ_COLOR[x]+' '+((i+1)*100/b.subj.length)+'%').join(',')+')':(SUBJ_COLOR[(b.subj||[])[0]]||'var(--line)');
+    const vids=(b.videos||[]).map(v=>`<div class="sub" style="margin:0 0 4px">▶ <b style="color:var(--ink)">${esc(v.t)}</b> · ${v.mins>=60?Math.floor(v.mins/60)+' hr':v.mins+' min'}</div>`).join('');
+    return `<div class="blk${big?'':' small'}"><div class="band" style="background:${band}"></div>
+      <div class="top"><span style="font-size:11px;font-weight:800;letter-spacing:.06em">${(b.subj||[]).map(x=>`<span style="color:${SUBJ_COLOR[x]}">${x.toUpperCase()}</span>`).join(' + ')||'<span style="color:var(--mute)">BLOCK</span>'}</span>
+      ${b.day>=today||b.skipped?`<button class="mv" onclick="MLOG.openMove('${b.origin}')">${b.skipped?'Bring back':'Move'}</button>`:''}</div>
+      <div class="sub" style="font-family:ui-monospace,Menlo,monospace;margin-top:4px">${esc(b.when)}${b.kind==='class'?' · class':''}</div>
+      <div class="ttl">${esc(b.block)}</div>
+      ${b.moved?`<div class="sub" style="font-style:italic">moved from ${toDate(b.origin).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</div>`:''}
+      ${vids?'<div class="lbl">1 WATCH</div>'+vids:''}
+      ${big&&b.practice?`<div class="lbl">${vids?'2 THEN PRACTICE':'PRACTICE'}</div><div class="sub" style="color:var(--ink2)">${esc(b.practice)}</div>`:''}
+      ${ps.length?`<div class="lbl">TOUCHES${big?' · tick themselves when you log':''}</div>`+ps.map(p=>pillHtml(p,b.day)).join(''):''}
+    </div>`;
+  }
+  function renderMove(){
+    const b=blocks().find(x=>x.origin===moving); if(!b) return; const today=dayKey();
+    $('sheetIn').innerHTML=`<div style="font-size:17px;font-weight:800">Move “${esc(b.block)}”</div>
+      <div class="sub" style="margin:2px 0 10px">Planned for ${toDate(b.origin).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}. Touches follow it.</div>
+      <input class="inp" id="mvWhen" value="${esc(b.when)}" placeholder="Time (optional), e.g. 7–9 PM">
+      <div class="lbl">PICK A DAY</div>
+      <div class="dgrid">${CAL.filter(d=>d>=today).map(d=>`<button class="${d===b.day&&!b.skipped?'here':''}" onclick="MLOG.moveTo('${d}')">${d===today?'Today':toDate(d).toLocaleDateString([], {weekday:'short'})}<small>${toDate(d).toLocaleDateString([], {month:'numeric',day:'numeric'})}</small></button>`).join('')}</div>
+      <div style="display:flex;gap:8px"><button class="go" style="background:var(--bg);color:var(--ink2)" onclick="MLOG.moveTo('')">Skip it</button><span style="flex:1"></span>${b.changed?'<button class="go" onclick="MLOG.putBack()">Put back</button>':''}<button class="go" style="background:var(--bg);color:var(--ink2)" onclick="MLOG.closeMove()">Cancel</button></div>`;
+  }
   function render(){
     const today=dayKey(); if(sel&&sel>=today) sel=null;
     const k=curDay(), d=S.log[k]?{...emptyDay(),...S.log[k]}:emptyDay(), back=daysBetween(k,today);
@@ -422,29 +504,22 @@
     const q=(d.carsQ||0)+(d.uworld||0), goal=(S.targets&&S.targets.questions)||10;
     $('qcount').textContent=`${q} / ${goal} questions`;
 
-    // Touches: today (if it's a touch day) plus the next touch day.
-    const plan=buildPlan(S.touchLog,k);
-    const shown=PLAN.filter(d=>d.day>=k&&(d.day===k||(plan[d.day]||[]).length)).filter((d,i,arr)=>d.day===k||arr.findIndex(x=>x.day!==k)===i).slice(0,2);
-    let tot=0,dn=0;
-    $('touches').innerHTML=shown.map(d=>{const ps=plan[d.day]||[]; tot+=ps.length; dn+=ps.filter(p=>p.done).length;
-      const lbl=d.day===today?'Today':toDate(d.day).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
-      const LN={'B/B':'Bio','C/P':'Chem/Phys','P/S':'Psych/Soc','Skill':'Skills','CARS':'CARS'}, lc=SEC_COLOR[(d.lane||[])[0]]||'var(--mute)';
-      const vids=(d.videos||[]).map(v=>`<div class="sub" style="margin:0 2px 4px">▶ <b style="color:var(--ink)">${esc(v.t)}</b> · ${v.mins>=60?Math.floor(v.mins/60)+' hr':v.mins+' min'}<br><span style="font-size:12px">${esc(v.how)}</span></div>`).join('');
-      return `<div class="tday"><b style="white-space:nowrap">${lbl}</b><span>${esc(d.when)}</span></div>`+
-      `<div style="height:5px;border-radius:3px;margin:0 2px 5px;background:${(d.subj||[]).length>1?'linear-gradient(90deg,'+d.subj.map((x,i)=>SUBJ_COLOR[x]+' '+(i*100/d.subj.length)+'%,'+SUBJ_COLOR[x]+' '+((i+1)*100/d.subj.length)+'%').join(',')+')':(SUBJ_COLOR[(d.subj||[])[0]]||'var(--line)')}"></div>`+
-      `<div style="font-size:11px;font-weight:800;letter-spacing:.06em;margin:0 2px 4px">${(d.subj||[]).map(x=>`<span style="color:${SUBJ_COLOR[x]}">${x.toUpperCase()}</span>`).join(' + ')}${(d.subj||[]).length?' · ':''}<span style="color:var(--mute)">${esc(d.block)}</span></div>`+
-      (vids?'<div style="font-size:10px;font-weight:800;color:var(--ghost);margin:2px">1 WATCH</div>'+vids:'')+
-      (d.practice?`<div style="font-size:10px;font-weight:800;color:var(--ghost);margin:2px">${vids?'2 THEN PRACTICE':'PRACTICE'}</div><div class="sub" style="margin:0 2px 8px;color:var(--ink2)">${esc(d.practice)}</div>`:'')+
-      (ps.length?ps.map(p=>`<button class="touch${p.done?' on':''}" onclick="MLOG.touch('${p.code}','${p.stage}','${d.day}')">
-        ${badge(p.code)}<span class="st">${STL[p.stage]}</span>
-        <span class="h">${esc(p.why||HOW[p.stage])}${p.fixed&&/video|chem/i.test(p.why||'')?' 🧪':''}<br>${esc((CAT[p.code]||[])[2]||'')}</span>${p.done?'✓':''}</button>`).join('')
-        :'<div class="empty">No touch today. '+(d.kind==='class'?'Class is the studying.':d.kind==='off'?'Off is off.':'Block as planned.')+'</div>');}).join('');
-    $('nTouch').textContent=tot?`${dn}/${tot}`:'';
+    // Today's block (big), then everything coming up (folded), all after moves.
+    const log=allTouches(), bs=blocks(), plan=buildPlan(log,today,bs);
+    const live=bs.filter(b=>!b.skipped);
+    const mine=live.filter(b=>b.day===k&&b.kind!=='off');
+    const nextB=live.find(b=>b.day>k&&b.kind!=='off');
+    const ex=plan.extras[k]||[];
+    $('planH').textContent=back===0?"Today's block":toDate(k).toLocaleDateString([], {weekday:'long'})+"'s block";
+    $('touches').innerHTML=(mine.length?mine.map(b=>blockHtml(b,plan.picks[b.origin]||[],today,true)).join('')
+      :`<div class="blk"><div class="ttl">${live.some(b=>b.day===k&&b.kind==='off')?'Off today. Genuinely off.':'No block today.'}</div>${nextB?`<div class="sub">Next: ${esc(nextB.block)} · ${toDate(nextB.day).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</div><button class="mv" style="margin-top:8px" onclick="MLOG.openMove('${nextB.origin}')">Move it to today</button>`:''}</div>`)+
+      (ex.length?`<div class="lbl">ALSO COUNTED ${back===0?'TODAY':''}</div>`+ex.map(p=>pillHtml(p,k)).join(''):'');
+    const upcoming=live.filter(b=>b.day>k&&b.kind!=='off');
+    const skipped=bs.filter(b=>b.skipped&&b.origin>=today);
+    $('nWeek').textContent=upcoming.length?upcoming.length+' blocks':'';
+    $('week').innerHTML=upcoming.map(b=>`<div class="tday"><b>${toDate(b.day).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</b></div>`+blockHtml(b,plan.picks[b.origin]||[],today,false)).join('')+
+      (skipped.length?'<div class="lbl">SKIPPED</div>'+skipped.map(b=>blockHtml(b,[],today,false)).join(''):'');
 
-    const wk=dayKey(new Date(Date.now()-6*86400000)), KL=Object.fromEntries(KINDS);
-    const ot=S.touchLog.filter(e=>e.stage==='other'&&e.day>=wk).sort((a,b)=>b.day.localeCompare(a.day));
-    $('otList').innerHTML=ot.map(e=>`<div class="row">${badge(e.code)}<span class="m">${KL[e.kind]||'Other'}</span><span class="t">${esc(e.what||'')}</span><button class="x" onclick="MLOG.undoOther('${e.id}')">×</button></div>`).join('');
-    $('kinds').innerHTML=KINDS.map(k=>`<button class="chip${k[0]===otKind?' on':''}" data-k="${k[0]}">${k[1]}</button>`).join('');
     const SECS=[['P/S','Psych/Soc'],['B/B','Bio'],['C/P','Chem/Phys'],['CARS','CARS'],['Skill','Skills'],['all','All']];
     const secOf=c=>(CAT[c]||[])[1]||'Skill';
     $('nNotes').textContent=S.notes.length||'';
@@ -482,30 +557,32 @@
     $('nDone').textContent=done.length||'';
     $('done').innerHTML=done.length?done.map(t=>`
       <div class="row done"><button class="box on" onclick="MLOG.check('${t.id}')" aria-label="Undo">✓</button>
-      <span class="t">${esc(t.title)}</span>${badge(t.aamc)}
+      <span class="t">${esc(t.title)}</span>${codeOfTask(t)?badge(codeOfTask(t),t.aamc===undefined):''}${codeOfTask(t)&&t.subject!=='Admin'?`<button class="stg${t.stage?'':' g'}" onclick="MLOG.stage('${t.id}')">${stageOfTask(t)==='other'?'TOUCH':STL[stageOfTask(t)]}</button>`:''}
       <span class="m">${toDate(t.doneAt).toLocaleDateString([], {weekday:'short'})}</span></div>`).join('')
       :'<div class="empty">Log something with ✓ I did it and it shows here.</div>';
   }
-  function updBtns(){ const on=!!$('txt').value.trim(); ['bDid','bTodo','bRev'].forEach(id=>$(id).disabled=!on); }
+  function updBtns(){ const v=$('txt').value.trim(), on=!!v; ['bDid','bTodo','bRev'].forEach(id=>$(id).disabled=!on);
+    const c=v?guessAamc(v,subject):null, st=pickStage||(v?guessStage(v):null);
+    $('guess').innerHTML=v?(c?`✓ will count as ${badge(c)} <b>${st==='other'?'a touch':STL[st]}</b>${pickStage?'':' (tap a stage to change)'}`:'No AAMC topic spotted, so ✓ logs it without a touch.'):'';
+    $('stg').innerHTML=v&&c?[...STAGES,'other'].map(x=>`<button class="chip${x===st?' on':''}" data-st="${x}">${x==='other'?'Just a touch':STL[x]}</button>`).join(''):''; }
   function showPair(){ $('pair').style.display='block'; }
 
   // ---------- wire up ----------
   $('subj').innerHTML=SUBJECTS.map(s=>`<button class="chip${s[0]===subject?' on':''}" data-s="${s[0]}"><span class="dot" style="background:var(${s[2]})"></span>${s[1]}</button>`).join('');
   $('subj').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; subject=b.dataset.s; [...$('subj').children].forEach(c=>c.classList.toggle('on',c===b));});
   $('txt').addEventListener('input',()=>{updBtns(); const t=$('txt'); t.style.height='auto'; t.style.height=t.scrollHeight+'px';});
+  $('stg').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; pickStage=b.dataset.st; updBtns();});
+  $('subj').addEventListener('click',()=>updBtns());
   $('bDid').onclick=()=>add('did'); $('bTodo').onclick=()=>add('todo'); $('bRev').onclick=()=>add('rev');
   document.querySelectorAll('[data-cars]').forEach(b=>b.onclick=()=>{const d=day(),n=+b.dataset.cars,next=Math.max(0,d.cars+n),ch=next-d.cars; d.cars=next; d.carsQ=Math.max(0,d.carsQ+ch*((S.targets&&S.targets.carsPerPassage)||6)); changed();});
   document.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const d=day(); d.uworld=Math.max(0,d.uworld+(+b.dataset.uw)); changed();});
   $('bAnki').onclick=()=>{const d=day(); d.anki=!d.anki; changed();};
   $('bBlock').onclick=()=>{const d=day(); d.block=!d.block; d.blockMin=d.block?(d.blockMin||((S.targets&&S.targets.blockMin)||90)):0; changed();};
   const opts='<option value="">AAMC…</option>'+AAMC.map(c=>`<option value="${c[0]}">${c[0]} · ${esc(c[2])}</option>`).join('');
-  $('otCode').innerHTML=opts; $('noteCode').innerHTML=opts;
-  $('otWhat').addEventListener('input',()=>{ if(!$('otCode').dataset.set){ const g=guessAamc($('otWhat').value); $('otCode').value=g||''; } });
-  $('otCode').addEventListener('change',()=>{ $('otCode').dataset.set=$('otCode').value?'1':''; });
+  $('noteCode').innerHTML=opts;
   $('noteTxt').addEventListener('input',()=>{ $('noteGo').disabled=!$('noteTxt').value.trim(); if(!$('noteCode').dataset.set){ const g=guessAamc($('noteTxt').value); $('noteCode').value=g||''; } });
   $('noteCode').addEventListener('change',()=>{ $('noteCode').dataset.set=$('noteCode').value?'1':''; });
-  $('otGo').onclick=()=>{MLOG.other(); delete $('otCode').dataset.set;}; $('noteGo').onclick=()=>{MLOG.addNote(); delete $('noteCode').dataset.set;};
-  $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]'); if(b){otKind=b.dataset.k; render();}});
+  $('noteGo').onclick=()=>{MLOG.addNote(); delete $('noteCode').dataset.set;};
   $('noteSec').addEventListener('click',e=>{const b=e.target.closest('[data-ns]'); if(b){noteSec=b.dataset.ns; render();}});
   $('dPrev').onclick=()=>{ sel=dayKey(new Date(toDate(curDay()).getTime()-86400000)); render(); };
   $('dNext').onclick=()=>{ const n=dayKey(new Date(toDate(curDay()).getTime()+86400000)); sel=n>=dayKey()?null:n; render(); };
