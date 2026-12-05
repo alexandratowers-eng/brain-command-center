@@ -1,4 +1,4 @@
-const CACHE='bcc-202612021730';
+const CACHE='bcc-202612041901';
 // Must list every script index.html loads, or a first load with no network
 // comes up with those features missing.
 const ASSETS=[
@@ -23,6 +23,7 @@ const ASSETS=[
   './ical-sync.js',
   './class-links.js',
   './tracker.html',
+  './everyday.html',
   './manifest.json'
 ];
 

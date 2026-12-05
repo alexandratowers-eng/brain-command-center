@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Everyday">
+<link rel="apple-touch-icon" href="everyday-icon-180.png?v=1">
+<link rel="icon" type="image/png" href="everyday-icon-180.png?v=1">
+<link rel="manifest" href="everyday-manifest.json">
+<title>Everyday</title>
+<!--
+  Everyday: the phone + browser side of the "Everyday Tracker" card in OpenSwarm.
+  Same data: a private gist (GIST below) that the OpenSwarm app merges with its
+  OneDrive file. Sign-in reuses the token MCAT Log / BCC already saved on this
+  device (same origin, same localStorage). Otherwise paste the share link once.
+
+  Merge rules match backend/apps/everyday/cloud.py and merge() in the app:
+  per day the newer edit wins; life items by id, newer wins, deleted stays
+  deleted; the habits list with the newer habitsAt wins.
+-->
+<style>
+  :root{
+    --bg:#F5F5F7;--card:#fff;--soft:#F2F2F7;--line:rgba(0,0,0,.08);--ink:#1D1D1F;--ink2:#48484A;--mute:#86868B;--ghost:#C7C7CC;
+    --ok:#248A3D;--okfill:#34C759;--blue:#007AFF;--red:#D70015;--redbg:rgba(255,59,48,.08);--shadow:0 1px 2px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#1C1C1E;--card:#2C2C2E;--soft:#3A3A3C;--line:rgba(255,255,255,.08);--ink:#F5F5F7;--ink2:#D1D1D6;--mute:#98989D;--ghost:#636366;
+    --ok:#30D158;--okfill:#30D158;--blue:#0A84FF;--red:#FF453A;--redbg:rgba(255,69,58,.14);--shadow:none;
+  }}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 28px)}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:14px 14px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 14px}
+  .nav{display:flex;align-items:center;gap:4px}
+  .arrow{width:40px;height:40px;border:0;border-radius:50%;background:transparent;font-size:24px;color:var(--ink2);display:grid;place-items:center}
+  .arrow:active{background:var(--soft)}
+  .when{text-align:center;min-width:0}
+  .rel{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--blue);height:16px}
+  h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
+  .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  #sync{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  #sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+  #sync.ok i{background:var(--ok)} #sync.bad i{background:var(--red)}
+  .today{border:0;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--blue);background:var(--soft)}
+  .grid{display:grid;gap:14px}
+  @media (min-width:820px){.grid{grid-template-columns:1fr 1fr;align-items:start} .wrap{padding:24px 32px} h1{font-size:24px}}
+  .col{display:grid;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .head{display:flex;align-items:center;justify-content:space-between;min-height:28px;margin-bottom:10px}
+  .title{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+  .count{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+  .chk{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:2px solid var(--ghost);background:transparent;display:grid;place-items:center;padding:0;transition:all .2s}
+  .chk.on{background:var(--okfill);border-color:var(--okfill)}
+  .chk.on::after{content:"";width:7px;height:12px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+  .chk.sm{width:20px;height:20px;flex-basis:20px} .chk.sm.on::after{width:5px;height:9px}
+  .three{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:8px 10px 8px 12px;margin-bottom:8px}
+  .three:last-child{margin-bottom:0}
+  .three b{width:14px;color:var(--mute);font-size:15px}
+  .three input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;padding:6px 0}
+  .three.done input{text-decoration:line-through;color:var(--mute)}
+  .bar{height:4px;border-radius:2px;background:var(--soft);overflow:hidden;margin-bottom:8px}
+  .bar i{display:block;height:100%;background:var(--okfill);transition:width .3s}
+  .row{display:flex;align-items:center;gap:12px;padding:9px 6px;border-radius:10px;user-select:none}
+  .row:active{background:var(--soft)}
+  .row .lab{flex:1;min-width:0}
+  .row .lab div{font-size:16px} .row .lab small{display:block;font-size:12px;color:var(--mute)}
+  .row.on .lab div{color:var(--mute)}
+  .x{border:0;background:transparent;color:var(--red);font-size:20px;line-height:1;width:28px;height:28px;border-radius:50%}
+  .x.grey{color:var(--mute)}
+  .iconbtn{border:0;background:transparent;color:var(--mute);font-size:15px;padding:4px 6px;border-radius:8px}
+  .add{width:100%;border:1px dashed var(--ghost);border-radius:10px;background:transparent;padding:10px 12px;font-size:16px;outline:none;margin-top:6px}
+  .field{width:100%;border:0;border-radius:12px;background:var(--soft);padding:11px 12px;font-size:16px;outline:none;resize:none}
+  .lbl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .lbl span:first-child{font-size:14px;font-weight:500} .lbl span:last-child{font-size:12px;color:var(--mute)}
+  .sleep{display:flex;align-items:center;gap:8px}
+  .step{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:22px;color:var(--ink2)}
+  .sleepv{flex:1;text-align:center;font-size:28px;font-weight:700;line-height:44px}
+  .sleepv.empty{font-size:14px;font-weight:500;color:var(--mute)} .sleepv.low{color:var(--red)}
+  .short{margin-top:8px;font-size:13px;color:var(--ink2);background:var(--redbg);padding:7px 10px;border-radius:8px}
+  .scale{display:flex;gap:6px}
+  .scale button{flex:1;height:40px;border:0;border-radius:8px;background:var(--soft);font-size:16px;font-weight:600;color:var(--ink2)}
+  .scale button.on{background:var(--blue);color:#fff}
+  .stack>*+*{margin-top:16px}
+  .empty{font-size:14px;color:var(--mute);padding:8px 6px}
+  .donehead{font-size:12px;color:var(--mute);margin:12px 6px 4px;padding-top:10px;border-top:1px solid var(--line)}
+  .donerow{display:flex;align-items:center;gap:10px;padding:5px 6px}
+  .donerow span{flex:1;font-size:14px;color:var(--mute);text-decoration:line-through}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .day{border:2px solid transparent;border-radius:12px;background:var(--soft);padding:8px 2px 6px;text-align:center}
+  .day.sel{border-color:var(--blue)} .day.future{opacity:.45}
+  .day .dn{font-size:11px;font-weight:600;color:var(--mute)} .day.now .dn{color:var(--blue)}
+  .ring{position:relative;width:34px;height:34px;margin:5px auto}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:var(--ink2)}
+  .dots{display:flex;justify-content:center;gap:3px;margin-bottom:3px}
+  .dots i{width:5px;height:5px;border-radius:50%;background:var(--ghost)} .dots i.on{background:var(--blue)}
+  .day small{display:block;font-size:10.5px;color:var(--mute);height:15px} .day small.low{color:var(--red)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--mute)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  #pair{display:none}
+  #pair h2{margin:0 0 6px;font-size:17px}
+  #pair .sub{font-size:14px;color:var(--ink2);margin-bottom:10px}
+  #pair button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ink);color:var(--card);font-weight:700;margin-top:8px}
+  #pairMsg{font-size:13px;color:var(--red);margin-top:6px}
+  .foot{text-align:center;font-size:12px;color:var(--mute);margin-top:16px}
+  .foot a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="nav">
+      <button class="arrow" id="prev" aria-label="Previous day">‹</button>
+      <div class="when"><div class="rel" id="rel"></div><h1 id="date"></h1></div>
+      <button class="arrow" id="next" aria-label="Next day">›</button>
+    </div>
+    <div class="side">
+      <div id="sync"><i></i><span>loading…</span></div>
+      <button class="today" id="back" hidden>Back to today</button>
+    </div>
+  </header>
+
+  <div class="card" id="pair" style="margin-bottom:14px">
+    <h2>Connect this device (once)</h2>
+    <div class="sub">If MCAT Log already works on this device, this connects by itself. Otherwise paste the same share link you used for MCAT Log (BCC → cloud icon → Copy share link).</div>
+    <textarea class="field" id="pairIn" rows="2" placeholder="Paste link here"></textarea>
+    <button id="pairGo">Connect</button>
+    <div id="pairMsg"></div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="head"><span class="title">Today's 3</span><span class="count" id="threeN"></span></div>
+        <div id="three"></div>
+      </section>
+      <section class="card">
+        <div class="head"><span class="title">Daily basics</span><span class="count"><span id="habN"></span><button class="iconbtn" id="editH" aria-label="Edit list">✎ Edit</button></span></div>
+        <div class="bar"><i id="habBar"></i></div>
+        <div id="habits"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <div class="head"><span class="title">Body check</span></div>
+        <div class="stack">
+          <div>
+            <div class="lbl"><span>Sleep last night</span><span>contract: 1:00 to 8:15 ≈ 7h</span></div>
+            <div class="sleep"><button class="step" id="sMinus" aria-label="Less sleep">−</button><div class="sleepv" id="sleepV"></div><button class="step" id="sPlus" aria-label="More sleep">+</button></div>
+            <div class="short" id="short" hidden>Short night. Shrink today: Today's 3 can be Today's 1.</div>
+          </div>
+          <div><div class="lbl"><span>Energy</span><span>1 drained · 5 charged</span></div><div class="scale" id="energy"></div></div>
+          <div><div class="lbl"><span>Mood</span><span>1 rough · 5 great</span></div><div class="scale" id="mood"></div></div>
+          <textarea class="field" id="note" rows="2" placeholder="One line about today (optional)"></textarea>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head"><span class="title">Life list</span><span class="count" id="lifeN"></span></div>
+        <form id="lifeF"><input class="field" id="lifeIn" placeholder="Errand, return, call, bill… then Return" enterkeyhint="done" autocomplete="off"></form>
+        <div id="life"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" style="margin-top:14px">
+    <div class="head"><span class="title">This week</span></div>
+    <div class="week" id="week"></div>
+    <div class="legend">
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--okfill)" stroke-width="2.5"/></svg>ring = daily basics done</span>
+      <span><svg width="6" height="6"><circle cx="3" cy="3" r="3" fill="var(--blue)"/></svg>dots = Today's 3 done</span>
+    </div>
+  </section>
+  <div class="foot">Same data as the Everyday Tracker card in OpenSwarm · <a href="tracker.html">MCAT Log</a></div>
+</div>
+
+<script>
+(function(){
+  const GIST = '3bb75fc51cab4eac07492254b65456ff';
+  const FILE = 'everyday-tracker-data.json';
+  const LS_STATE = 'everyday_state', LS_PENDING = 'everyday_pending', LS_TOKEN = 'mcat_log_token';
+  const DEFAULT_HABITS = [
+    {id:'water',label:'Water first thing'},{id:'light',label:'Daylight',hint:'outside or by a window'},
+    {id:'book',label:'20 min real book'},{id:'inbox',label:'Inbox shut till 9'},
+    {id:'meal',label:'Ate a real meal'},{id:'move',label:'Moved my body',hint:'a walk counts'},
+    {id:'winddown',label:'Wind down by 12:15'},{id:'lights',label:'Lights out by 1:00'}
+  ];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const now = () => new Date().toISOString();
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const pad = n => String(n).padStart(2,'0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const fromKey = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+  const addDays = (k,n) => { const d=fromKey(k); d.setDate(d.getDate()+n); return keyOf(d); };
+  const todayKey = () => keyOf(new Date());
+  const emptyDay = () => ({three:[0,1,2].map(()=>({text:'',done:false})),habits:{},sleep:null,energy:null,mood:null,note:''});
+  const blank = () => ({habits:DEFAULT_HABITS,habitsAt:'',days:{},life:[],deleted:[]});
+
+  let S = blank(), sel = null, editing = false, busy = false, timer = null;
+  const cur = () => sel || todayKey();
+  const day = () => S.days[cur()] || emptyDay();
+
+  // ---------- token: reuse MCAT Log / BCC's if this device is synced ----------
+  function token(){
+    try{ const c=JSON.parse(localStorage.getItem('bcc_sync_cfg')||'null'); if(c&&c.token) return c.token; }catch(e){}
+    return localStorage.getItem('bcc_sync_token') || localStorage.getItem(LS_TOKEN) || null;
+  }
+  function pairFrom(val){
+    val=String(val||'').replace(/\s+/g,'');
+    try{ val=decodeURIComponent(val); }catch(e){}
+    const m=val.match(/(github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})/);
+    return m?m[1]:null;
+  }
+
+  // ---------- merge (same rules as the app) ----------
+  function merge(a,b){
+    if(!b) return a; if(!a) return b;
+    const deleted=[...new Set([...(a.deleted||[]),...(b.deleted||[])])];
+    const days={...(a.days||{})};
+    for(const [k,v] of Object.entries(b.days||{})){ if(!days[k]||(v.updatedAt||'')>=(days[k].updatedAt||'')) days[k]=v; }
+    const life=new Map();
+    for(const it of [...(a.life||[]),...(b.life||[])]){
+      if(!it||!it.id||deleted.includes(it.id)) continue;
+      const s=life.get(it.id); if(!s||(it.updatedAt||'')>=(s.updatedAt||'')) life.set(it.id,it);
+    }
+    const newer=(b.habitsAt||'')>(a.habitsAt||'')?b:a;
+    return {habits:(newer.habits&&newer.habits.length)?newer.habits:(a.habits||DEFAULT_HABITS),habitsAt:newer.habitsAt||'',days,
+      life:[...life.values()].sort((x,y)=>(x.createdAt||x.updatedAt||'').localeCompare(y.createdAt||y.updatedAt||'')),deleted:deleted.slice(-500)};
+  }
+
+  // ---------- gist I/O ----------
+  async function pull(){
+    const r=await fetch(`https://api.github.com/gists/${GIST}`,{headers:{Authorization:'token '+token(),Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(r.status===401||r.status===404) throw new Error('auth');
+    if(!r.ok) throw new Error('net '+r.status);
+    const f=((await r.json()).files||{})[FILE]||{};
+    let raw=f.content||''; if(f.truncated&&f.raw_url) raw=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+    return raw.trim()?JSON.parse(raw):null;
+  }
+  async function push(state){
+    const body={files:{[FILE]:{content:JSON.stringify(state,null,1)}}};
+    const r=await fetch(`https://api.github.com/gists/${GIST}`,{method:'PATCH',headers:{Authorization:'token '+token(),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('push '+r.status);
+  }
+  function setSync(t,cls){ $('sync').className=cls||''; $('sync').querySelector('span').textContent=t; }
+  async function syncNow(){
+    if(busy||!token()) return; busy=true; setSync('syncing…');
+    try{
+      const remote=await pull();
+      const merged=merge(S,remote);
+      const pending=!!localStorage.getItem(LS_PENDING);
+      const changedLocal=JSON.stringify(merged)!==JSON.stringify(S);
+      S=merged; localStorage.setItem(LS_STATE,JSON.stringify(S));
+      if(pending||JSON.stringify(merged)!==JSON.stringify(remote)) await push(S);
+      localStorage.removeItem(LS_PENDING);
+      if(changedLocal && !document.activeElement.matches('input,textarea')) render();
+      setSync('synced','ok'); $('pair').style.display='none';
+    }catch(e){
+      if(String(e.message)==='auth'){ setSync('not connected','bad'); $('pair').style.display='block'; }
+      else setSync(localStorage.getItem(LS_PENDING)?'offline, saved here':'offline','bad');
+    }finally{ busy=false; }
+  }
+  function save(){
+    localStorage.setItem(LS_STATE,JSON.stringify(S)); localStorage.setItem(LS_PENDING,'1');
+    setSync('saving…'); clearTimeout(timer); timer=setTimeout(syncNow,900);
+  }
+  function setDay(fn){ S.days[cur()]={...fn(day()),updatedAt:now()}; save(); }
+
+  // ---------- render ----------
+  function ringSVG(pct,size){
+    const r=size/2-3.5, C=2*Math.PI*r;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--ghost)" stroke-opacity=".45" stroke-width="4"/>`+
+      (pct>0?`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--okfill)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${pct*C} ${C}" transform="rotate(-90 ${size/2} ${size/2})"/>`:'')+`</svg>`;
+  }
+  function render(){
+    const k=cur(), t=todayKey(), d=day();
+    $('rel').textContent = k===t?'Today':k===addDays(t,-1)?'Yesterday':k===addDays(t,1)?'Tomorrow':'Everyday';
+    $('date').textContent = fromKey(k).toLocaleDateString(undefined,{weekday:window.innerWidth<400?'short':'long',month:'short',day:'numeric'});
+    $('back').hidden = k===t;
+
+    // Today's 3
+    $('threeN').textContent = `${d.three.filter(x=>x.done&&x.text).length} of 3`;
+    $('three').innerHTML = d.three.map((x,i)=>`<div class="three${x.done?' done':''}"><b>${i+1}</b><input data-i="${i}" value="${esc(x.text)}" placeholder="${i===0?'The one that matters most':'Something else that matters'}" enterkeyhint="done"><button class="chk${x.done?' on':''}" data-t="${i}" aria-label="Mark ${i+1} done"></button></div>`).join('');
+
+    // basics
+    const done=S.habits.filter(h=>d.habits[h.id]).length;
+    $('habN').textContent=`${done} of ${S.habits.length}`;
+    $('habBar').style.width=(S.habits.length?done/S.habits.length*100:0)+'%';
+    $('editH').textContent = editing?'✓ Done':'✎ Edit';
+    $('habits').innerHTML = S.habits.map(h=>{const on=!!d.habits[h.id];return `<div class="row${on?' on':''}" data-h="${h.id}">${editing?`<button class="x" data-rm="${h.id}" aria-label="Remove ${esc(h.label)}">×</button>`:`<span class="chk${on?' on':''}"></span>`}<div class="lab"><div>${esc(h.label)}</div>${h.hint?`<small>${esc(h.hint)}</small>`:''}</div></div>`;}).join('')
+      + (editing?`<form id="habF"><input class="add" id="habIn" placeholder="+ Add a basic, then Return" autocomplete="off"></form>`:'');
+    if(editing){ $('habF').onsubmit=e=>{e.preventDefault();const v=$('habIn').value.trim();if(!v)return;S.habits=[...S.habits,{id:uid(),label:v}];S.habitsAt=now();save();render();$('habIn').focus();}; }
+
+    // body
+    const sv=$('sleepV');
+    sv.className='sleepv'+(d.sleep==null?' empty':d.sleep<5?' low':'');
+    sv.textContent = d.sleep==null?'tap + or −':`${d.sleep}h`;
+    $('short').hidden = !(d.sleep!=null && d.sleep<5);
+    for(const key of ['energy','mood']) $(key).innerHTML=[1,2,3,4,5].map(n=>`<button class="${d[key]===n?'on':''}" data-${key}="${n}">${n}</button>`).join('');
+    if(document.activeElement!==$('note')) $('note').value=d.note||'';
+
+    // life
+    const open=S.life.filter(l=>!l.done), recent=S.life.filter(l=>l.done).slice(-5).reverse();
+    $('lifeN').textContent=`${open.length} open`;
+    $('life').innerHTML = (open.length?'':'<div class="empty">Nothing hanging. Nice.</div>')
+      + open.map(l=>`<div class="row"><button class="chk" data-ld="${l.id}" aria-label="Done: ${esc(l.text)}"></button><div class="lab"><div>${esc(l.text)}</div></div><button class="x grey" data-del="${l.id}" aria-label="Delete">×</button></div>`).join('')
+      + (recent.length?`<div class="donehead">Recently done (tap to undo)</div>`+recent.map(l=>`<div class="donerow"><button class="chk sm on" data-lu="${l.id}" aria-label="Undo"></button><span>${esc(l.text)}</span></div>`).join(''):'');
+
+    // week
+    const monday=addDays(k,-((fromKey(k).getDay()+6)%7));
+    $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{
+      const dk=addDays(monday,i), dd=S.days[dk], n=dd?S.habits.filter(h=>dd.habits[h.id]).length:0;
+      const three=dd?dd.three.filter(x=>x.done&&x.text).length:0, dt=fromKey(dk);
+      return `<button class="day${dk===k?' sel':''}${dk>t?' future':''}${dk===t?' now':''}" data-day="${dk}"><div class="dn">${dt.toLocaleDateString(undefined,{weekday:'short'}).slice(0,3)} ${dt.getDate()}</div><div class="ring">${ringSVG(S.habits.length?n/S.habits.length:0,34)}<b>${n||''}</b></div><div class="dots">${[0,1,2].map(j=>`<i class="${j<three?'on':''}"></i>`).join('')}</div><small class="${dd&&dd.sleep!=null&&dd.sleep<5?'low':''}">${dd&&dd.sleep!=null?dd.sleep+'h':''}</small></button>`;
+    }).join('');
+  }
+
+  // ---------- events ----------
+  $('prev').onclick=()=>{sel=addDays(cur(),-1);render();};
+  $('next').onclick=()=>{sel=addDays(cur(),1);render();};
+  $('back').onclick=()=>{sel=null;render();};
+  $('three').addEventListener('input',e=>{const i=+e.target.dataset.i; if(isNaN(i))return; setDay(d=>({...d,three:d.three.map((x,j)=>j===i?{...x,text:e.target.value}:x)}));});
+  $('three').addEventListener('keydown',e=>{if(e.key==='Enter') e.target.blur();});
+  $('three').addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(!b)return; const i=+b.dataset.t; setDay(d=>({...d,three:d.three.map((x,j)=>j===i?{...x,done:!x.done}:x)})); render();});
+  $('editH').onclick=()=>{editing=!editing;render();};
+  $('habits').addEventListener('click',e=>{
+    const rm=e.target.closest('[data-rm]'); if(rm){S.habits=S.habits.filter(h=>h.id!==rm.dataset.rm);S.habitsAt=now();save();render();return;}
+    if(editing) return;
+    const row=e.target.closest('[data-h]'); if(!row)return; const id=row.dataset.h;
+    setDay(d=>({...d,habits:{...d.habits,[id]:!d.habits[id]}})); render();
+  });
+  $('sMinus').onclick=()=>{setDay(d=>({...d,sleep:Math.max(0,(d.sleep??6.5)-0.5)}));render();};
+  $('sPlus').onclick=()=>{setDay(d=>({...d,sleep:Math.min(14,(d.sleep??5.5)+0.5)}));render();};
+  for(const key of ['energy','mood']) $(key).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; const n=+b.dataset[key]; setDay(d=>({...d,[key]:d[key]===n?null:n})); render();});
+  $('note').addEventListener('input',e=>setDay(d=>({...d,note:e.target.value})));
+  $('lifeF').onsubmit=e=>{e.preventDefault(); const v=$('lifeIn').value.trim(); if(!v)return; S.life=[...S.life,{id:uid(),text:v,done:false,createdAt:now(),updatedAt:now()}]; $('lifeIn').value=''; save(); render();};
+  $('life').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    if(b.dataset.ld) S.life=S.life.map(l=>l.id===b.dataset.ld?{...l,done:true,doneOn:todayKey(),updatedAt:now()}:l);
+    else if(b.dataset.lu) S.life=S.life.map(l=>l.id===b.dataset.lu?{...l,done:false,doneOn:undefined,updatedAt:now()}:l);
+    else if(b.dataset.del){ S.life=S.life.filter(l=>l.id!==b.dataset.del); S.deleted=[...(S.deleted||[]),b.dataset.del]; }
+    else return;
+    save(); render();
+  });
+  $('week').addEventListener('click',e=>{const b=e.target.closest('[data-day]'); if(!b)return; sel=b.dataset.day===todayKey()?null:b.dataset.day; render();});
+  $('pairGo').onclick=()=>{const t=pairFrom($('pairIn').value); if(!t){$('pairMsg').textContent="Couldn't find the key in that. Paste the whole share link.";return;} localStorage.setItem(LS_TOKEN,t); $('pairMsg').textContent=''; syncNow();};
+
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ render(); syncNow(); } });
+  window.addEventListener('resize',()=>{ $('date').textContent=fromKey(cur()).toLocaleDateString(undefined,{weekday:window.innerWidth<400?'short':'long',month:'short',day:'numeric'}); });
+  if(location.hash.length>5){ const t=pairFrom(location.hash); if(t) localStorage.setItem(LS_TOKEN,t); history.replaceState(null,'',location.pathname); }
+  try{ const saved=JSON.parse(localStorage.getItem(LS_STATE)||'null'); if(saved) S={...blank(),...saved}; }catch(e){}
+  render();
+  if(!token()){ setSync('not connected','bad'); $('pair').style.display='block'; } else syncNow();
+  setInterval(()=>{ if(document.visibilityState==='visible') syncNow(); },60000);
+})();
+</script>
+</body>
+</html>
