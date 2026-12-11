@@ -383,6 +383,9 @@
       touchLog:byId(a.touchLog,b.touchLog).filter(e=>!gone.has(e.id)),
       notes:(()=>{const m=new Map();[...a.notes,...b.notes].forEach(n=>{const s=m.get(n.id); if(!s||(n.updatedAt||'')>=(s.updatedAt||'')) m.set(n.id,n);}); return [...m.values()].filter(n=>!gone.has(n.id));})(),
       moves:(()=>{const o={...a.moves}; Object.entries(b.moves).forEach(([k,m])=>{ if(!o[k]||(m.at||'')>=(o[k].at||'')) o[k]=m; }); return o;})(),
+      // Topic menu ticks + watched videos (12.10.26): union, so a stale phone copy never drops one.
+      studied:(()=>{const o={}; [a.studied||{},b.studied||{}].forEach(m=>Object.entries(m).forEach(([k,d])=>{o[k]=[...new Set([...(o[k]||[]),...d])].sort();})); return o;})(),
+      watched:(()=>{const o={...(a.watched||{})}; Object.entries(b.watched||{}).forEach(([k,d])=>{ if(!o[k]||d<o[k]) o[k]=d; }); return o;})(),
       scores:byId(a.scores,b.scores), log, classes, deleted,
       targets:{...a.targets,...b.targets}};
   }
