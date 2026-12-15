@@ -53,7 +53,7 @@
   <div class="sub">Where the video, sheet and note live for each topic. Tap and go.</div>
 
   <div class="rule"><b>3 minute rule</b><br>
-    Can't find it in 3 minutes? Stop looking. Tap the <b>backup</b> link on that topic and watch that instead, then add the topic to <b>Review again</b> in the tracker. Searching isn't studying.
+    Can't find it in 3 minutes? Stop looking. Tap the <b>Also Brem</b> link on that topic, or open your sheet instead, then add the topic to <b>Review again</b> in the tracker. Searching isn't studying.
   </div>
 
   <input id="q" type="search" placeholder="Type a topic: kidney, ligand, Hardy-Weinberg…" autocomplete="off">
@@ -85,10 +85,9 @@
     {
       id:'kidney', title:'Kidney & nephron', code:'3B', subj:'Bio', color:'var(--bio)',
       words:'kidney renal nephron urine urinary adh aldosterone raas glomerulus loop of henle collecting duct filtration excretory osmoregulation',
-      brem:null,
-      bremPath:'Course menu › Bonus Modules › look for Kidney / Renal (Ms. Brem)',
-      backup:[['Khan Academy: nephron and the kidney', khan('nephron kidney')],
-              ['YouTube: kidney MCAT review', yt('kidney nephron MCAT review')]],
+      brem:['Class 7 recording: drag to 2:32:44 (kidney + transport models, to the end)', 'https://zoom.us/media/share/D082BF09-2667-4D9F-A64E-2EB683822940?module=recording&product=video-center&channelId=KIO-hFZUToG-HLtOiptESA'],
+      bremPath:'',
+      backup:[['Foundations F20 · 1:22→1:26: nephron osmolarity gradient', 'https://vimeo.com/showcase/12262526/video/1241350678#t=4920s']],
       sheets:['Bio › 2 DRILL - Hormones, Pressures & Pathways (ADH, aldosterone)', 'Bio › 3 QUIZ - Hormones, Pressures & Pathways', 'Bio › 1 MAP - Body Systems (CHECK last)'],
       notes:['Notability › MCAT › Kidney Self Prep', 'Kaplan 515-12: CARS in Sciences, Kidneys, Thermo-Bioenergetics (handout + your notes)'],
       after:'10 UWorld Bio Qs filtered to Renal/Urinary, then tap 3B in Touchpoints.'
@@ -96,10 +95,9 @@
     {
       id:'ligand', title:'Ligands & binding', code:'1A', subj:'Biochem', color:'var(--biochem)',
       words:'ligand ligands binding receptor receptors cooperativity hill coefficient allosteric affinity kd dissociation constant hemoglobin oxygen binding enzyme substrate signal transduction gpcr complex ion coordination',
-      brem:null,
-      bremPath:'Course menu › Bonus Modules › look for Ligands (Ms. Brem)',
-      backup:[['Khan Academy: ligand binding and receptors', khan('ligand receptor binding')],
-              ['YouTube: ligand binding cooperativity MCAT', yt('ligand binding cooperativity MCAT')]],
+      brem:['Class 8 recording: drag to 0:51:47, stop at 1:02:19 (hyperbolic vs sigmoidal binding)', 'https://zoom.us/media/share/8D0CEE27-2FE0-40FC-80CE-74EE044298F4?module=recording&product=video-center&channelId=KIO-hFZUToG-HLtOiptESA'],
+      bremPath:'',
+      backup:[],
       sheets:['Biochem › 2 HOOK - Ligands (key and lock)  ← start here', 'Biochem › 2 DRILL - Amino Acids, Enzymes & Metabolism', 'Biochem › 3 QUIZ - Amino Acids, Enzymes & Metabolism', 'Bio › 4 FIGURE - Oxyhemoglobin Dissociation Curve (cooperativity)'],
       notes:['Notability › MCAT › Brem › Class Sheets › 2 HOOK - Ligands (key and lock)', 'Notability › MCAT › Enzymes', 'Notability › MCAT › Enzyme Kinetics Study tools vid'],
       after:'10 UWorld Biochem Qs on enzymes/binding, then tap 1A in Touchpoints.'
@@ -108,9 +106,8 @@
       id:'hw', title:'Hardy-Weinberg', code:'1C', subj:'Bio', color:'var(--bio)',
       words:'hardy weinberg hardy-weinberg allele frequency genotype frequency p q 2pq carrier population genetics evolution drift founder bottleneck equilibrium',
       brem:null,
-      bremPath:'Course menu › search the Bio / Genetics classes for Hardy-Weinberg',
-      backup:[['Khan Academy: Hardy-Weinberg equation', khan('hardy weinberg')],
-              ['YouTube: Hardy-Weinberg MCAT', yt('hardy weinberg MCAT')]],
+      bremPath:'No Brem recording covers Hardy-Weinberg directly. Start with your HOOK sheet below. Closest Brem: Joe · Genetics (Nov 30), drag to 0:29:19.',
+      backup:[['Joe · Genetics (Brem coach): Punnett + probability, from 0:29:19', 'https://zoom.us/media/share/642F5BC9-7EFB-486E-A31B-54C6717AE385?module=recording&product=video-center&channelId=KIO-hFZUToG-HLtOiptESA']],
       sheets:['Bio › 2 HOOK - Hardy-Weinberg (marble jar)  ← start here'],
       notes:['Notability › MCAT › Brem › Class Sheets › 2 HOOK - Hardy-Weinberg (marble jar)'],
       after:'10 UWorld Bio Qs on genetics/evolution, then tap 1C in Touchpoints.'
@@ -128,7 +125,7 @@
         t.brem ? `<a href="${t.brem[1]}" target="_blank" rel="noopener">${esc(t.brem[0])}</a><span class="p">Ms. Brem</span>`
                : `<span class="todo">Brem video: not linked yet</span><span class="p">Where to look:</span><span class="path">${esc(t.bremPath)}</span>`
       }</div></div>
-      <div class="row"><div class="k">Backup</div><div class="v"><ul class="list">${t.backup.map(link).join('')}</ul></div></div>
+      ${t.backup.length?`<div class="row"><div class="k">Also Brem</div><div class="v"><ul class="list">${t.backup.map(link).join('')}</ul></div></div>`:''}
       <div class="row"><div class="k">3 Apply</div><div class="v">${esc(t.after)}</div></div>
       <div class="row"><div class="k">2 Recall</div><div class="v">Close everything. On a blank page, redraw it and say the hook out loud. Then check.</div></div>
       <div class="row"><div class="k">Your sheets</div><div class="v"><ul class="list">${t.sheets.map(s=>`<li><span class="path">${esc(s)}</span></li>`).join('')}</ul><span class="p">In OneDrive › 01_MCAT › 3 - TEST YOURSELF. HOOK first, MAP last.</span></div></div>
