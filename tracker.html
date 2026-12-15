@@ -376,13 +376,13 @@
     a=norm(a); b=norm(b);
     const deleted=[...new Set([...a.deleted,...b.deleted])], gone=new Set(deleted);
     const tasks=new Map();
-    [...a.tasks,...b.tasks].forEach(t=>{const s=tasks.get(t.id); tasks.set(t.id, s?{...s,...t,done:!!(s.done||t.done),doneAt:s.doneAt||t.doneAt}:t);});
+    [...a.tasks,...b.tasks].forEach(t=>{const s=tasks.get(t.id); tasks.set(t.id, !s?t:(s.at||t.at)?((t.at||'')>=(s.at||'')?{...s,...t}:{...t,...s}):{...s,...t,done:!!(s.done||t.done),doneAt:s.doneAt||t.doneAt});});
     const topics=new Map();
     [...a.topics,...b.topics].forEach(t=>{const s=topics.get(t.id); topics.set(t.id, s?{...s,...t,reviews:[...new Set([...(s.reviews||[]),...(t.reviews||[])])].sort(),done:!!(s.done||t.done)}:t);});
     const log={...a.log};
     Object.entries(b.log).forEach(([k,l])=>{const f=log[k]; log[k]=!f?l:{...f,...l,cars:Math.max(f.cars||0,l.cars||0),carsQ:Math.max(f.carsQ||0,l.carsQ||0),uworld:Math.max(f.uworld||0,l.uworld||0),anki:!!(f.anki||l.anki),ankiNew:Math.max(f.ankiNew||0,l.ankiNew||0),block:!!(f.block||l.block),blockMin:Math.max(f.blockMin||0,l.blockMin||0),note:f.note||l.note||''};});
     const classes={...a.classes};
-    Object.entries(b.classes).forEach(([k,l])=>{const f=classes[k]; classes[k]=!f?l:{status:f.status||l.status,rewatch:!!(f.rewatch||l.rewatch),pre:!!(f.pre||l.pre),post:!!(f.post||l.post),uw:!!(f.uw||l.uw),note:(f.note||'').length>=(l.note||'').length?(f.note||''):(l.note||'')};});
+    Object.entries(b.classes).forEach(([k,l])=>{const f=classes[k]; classes[k]=!f?l:(f.at||l.at)?((l.at||'')>=(f.at||'')?l:f):{status:f.status||l.status,rewatch:!!(f.rewatch||l.rewatch),pre:!!(f.pre||l.pre),post:!!(f.post||l.post),uw:!!(f.uw||l.uw),note:(f.note||'').length>=(l.note||'').length?(f.note||''):(l.note||'')};});
     const byId=(x,y)=>{const m=new Map();[...(x||[]),...(y||[])].forEach(i=>i&&i.id&&m.set(i.id,i));return [...m.values()];};
     return {...a,...b,
       tasks:[...tasks.values()].filter(t=>!gone.has(t.id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||'')),
@@ -447,7 +447,7 @@
     changed(kind==='did'?(aamc?`Logged ✓ · counts as ${aamc} ${st==='other'?'touch':STL[st]}`:'Logged ✓'):kind==='rev'?'Parked for review':'Added to do');
   }
   window.MLOG={
-    check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?curDay():null; changed(t.done?'Done ✓':'Back on the list'); },
+    check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?curDay():null; t.at=new Date().toISOString(); changed(t.done?'Done ✓':'Back on the list'); },
     delTask(id){ if(!confirm('Delete this?')) return; S.tasks=S.tasks.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); },
     review(id){ const t=S.topics.find(x=>x.id===id); if(t&&!t.reviews.includes(curDay())){ t.reviews.push(curDay()); changed('Reviewed ↻'); } },
     got(id){ const t=S.topics.find(x=>x.id===id); if(t){ t.done=!t.done; changed(t.done?'Got it, retired':'Back in review'); } },
