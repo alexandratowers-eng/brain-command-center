@@ -384,7 +384,8 @@
     const classes={...a.classes};
     Object.entries(b.classes).forEach(([k,l])=>{const f=classes[k]; classes[k]=!f?l:(f.at||l.at)?((l.at||'')>=(f.at||'')?l:f):{status:f.status||l.status,rewatch:!!(f.rewatch||l.rewatch),pre:!!(f.pre||l.pre),post:!!(f.post||l.post),uw:!!(f.uw||l.uw),note:(f.note||'').length>=(l.note||'').length?(f.note||''):(l.note||'')};});
     const byId=(x,y)=>{const m=new Map();[...(x||[]),...(y||[])].forEach(i=>i&&i.id&&m.set(i.id,i));return [...m.values()];};
-    return {...a,...b,
+    const rank=(a.rank||b.rank)?(((b.rank&&b.rank.at)||'')>=((a.rank&&a.rank.at)||'')?(b.rank||a.rank):a.rank):undefined;
+    return {...a,...b,...(rank?{rank}:{}),
       tasks:[...tasks.values()].filter(t=>!gone.has(t.id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||'')),
       topics:[...topics.values()].filter(t=>!gone.has(t.id)),
       cards:byId(a.cards,b.cards).filter(c=>!gone.has(c.id)),
