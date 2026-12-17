@@ -393,8 +393,16 @@
       notes:(()=>{const m=new Map();[...a.notes,...b.notes].forEach(n=>{const s=m.get(n.id); if(!s||(n.updatedAt||'')>=(s.updatedAt||'')) m.set(n.id,n);}); return [...m.values()].filter(n=>!gone.has(n.id));})(),
       moves:(()=>{const o={...a.moves}; Object.entries(b.moves).forEach(([k,m])=>{ if(!o[k]||(m.at||'')>=(o[k].at||'')) o[k]=m; }); return o;})(),
       // Topic menu ticks + watched videos (12.10.26): union, so a stale phone copy never drops one.
-      studied:(()=>{const o={}; [a.studied||{},b.studied||{}].forEach(m=>Object.entries(m).forEach(([k,d])=>{o[k]=[...new Set([...(o[k]||[]),...d])].sort();})); return o;})(),
-      watched:(()=>{const o={...(a.watched||{})}; Object.entries(b.watched||{}).forEach(([k,d])=>{ if(!o[k]||d<o[k]) o[k]=d; }); return o;})(),
+      ...(()=>{
+        // 12.17.26: last tap wins per video / studied day, so an untick on the app sticks here too.
+        const taps={...(a.taps||{})}; Object.entries(b.taps||{}).forEach(([k,t])=>{ if(!taps[k]||(t.at||'')>=(taps[k].at||'')) taps[k]=t; });
+        const off=k=>taps[k]&&taps[k].on===false;
+        const studied={}; [a.studied||{},b.studied||{}].forEach(m=>Object.entries(m).forEach(([k,d])=>{studied[k]=[...new Set([...(studied[k]||[]),...d])].sort();}));
+        Object.keys(studied).forEach(k=>{studied[k]=studied[k].filter(d=>!off('s:'+k+'|'+d)); if(!studied[k].length) delete studied[k];});
+        const watched={...(a.watched||{})}; Object.entries(b.watched||{}).forEach(([k,d])=>{ if(!watched[k]||d<watched[k]) watched[k]=d; });
+        Object.keys(watched).forEach(k=>{ if(off('w:'+k)) delete watched[k]; });
+        return {studied,watched,taps};
+      })(),
       scores:byId(a.scores,b.scores), log, classes, deleted,
       targets:{...a.targets,...b.targets}};
   }
