@@ -25,7 +25,7 @@
   :root{
     --bg:#F5F5F7;--card:#fff;--line:#E5E5EA;--ink:#1C1C1E;--ink2:#48484A;--mute:#8E8E93;--ghost:#C7C7CC;
     --ok:#248A3D;--okbg:rgba(52,199,89,.12);--warn:#C2410C;--btn:#1C1C1E;
-    --bio:#0A84FF;--chem:#30A46C;--phys:#8E4EC6;--ps:#E8489A;--cars:#C9A227;--review:#64748B;--admin:#8E8E93;
+    --bio:#0A84FF;--chem:#30A46C;--phys:#8E4EC6;--ps:#E8489A;--math:#E5484D;--cars:#C9A227;--review:#64748B;--admin:#8E8E93;
   }
   @media (prefers-color-scheme:dark){:root{--bg:#1C1C1E;--card:#2C2C2E;--line:#3A3A3C;--ink:#F2F2F7;--ink2:#D1D1D6;--mute:#98989D;--ghost:#636366;--okbg:rgba(52,199,89,.18);--btn:#F2F2F7}}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -224,7 +224,7 @@
   const TEST_DATE = '2027-02-12';
   const SUBJECTS = [
     ['Bio/Biochem','Bio','--bio'],['Chem','Chem','--chem'],['Physics','Phys','--phys'],
-    ['Psych/Soc','P/S','--ps'],['CARS','CARS','--cars'],['Review','Review','--review'],['Admin','Admin','--admin']
+    ['Psych/Soc','P/S','--ps'],['Math','Math','--math'],['CARS','CARS','--cars'],['Review','Review','--review'],['Admin','Admin','--admin']
   ];
   // AAMC categories + the touch plan. Generated from the tracker's
   // aamcData.ts / touchPlan.ts on 2026-11-29; keep the two in step.
@@ -277,7 +277,7 @@
     [/stats|graph|log rule|sci(entific)? notation|math/i, 'SK4'],
     [/cars|passage/i, 'CARS'],
   ];
-  function guessAamc(text,subj){ if(subj==='Admin') return undefined; for(const [re,c] of KEYWORDS) if(re.test(text)) return c; return subj==='CARS'?'CARS':undefined; }
+  function guessAamc(text,subj){ if(subj==='Admin') return undefined; for(const [re,c] of KEYWORDS) if(re.test(text)) return c; if(subj==='Math') return 'SK4'; return subj==='CARS'?'CARS':undefined; }
   function badge(code,guess){ if(!code) return ''; const col=SUBJ_COLOR[CODE_SUBJ[code]||'Mixed']; return `<span class="aamc${guess?' g':''}" style="background:${col};border-color:${col};${guess?'border-style:dashed;color:'+col:''}">${code}</span>`; }
   function nextStage(st){ if(!st) return 'drill'; if(st==='map') return 'quiz'; return STAGES[STAGES.indexOf(st)+1]; }
   function statusFor(code,log,today){
