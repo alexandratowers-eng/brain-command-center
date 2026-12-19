@@ -30,6 +30,7 @@ nav.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)
 .kick{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--c,var(--mute));display:flex;gap:8px;align-items:center}
 .kick .tm{margin-left:auto;font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink);letter-spacing:0;background:var(--bg);border-radius:8px;padding:3px 9px}
 .kick .tm.done{background:var(--ok);color:#fff}
+.kick .x{background:var(--bg);color:var(--ink2);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font:700 13px -apple-system,system-ui;letter-spacing:0;text-transform:none;cursor:pointer}
 .card h3{margin:6px 0 4px;font-size:20px;letter-spacing:-.01em}
 .how{color:var(--ink2);font-size:15px;margin:4px 0 10px}
 .q{font-size:19px;font-weight:700;margin:10px 0;line-height:1.35}
@@ -112,7 +113,8 @@ const seen=JSON.parse(localStorage.getItem('drill.seen')||'{}');
 const dayKey=new Date().toLocaleDateString('en-CA');
 function bumpToday(){const t=JSON.parse(localStorage.getItem('drill.today')||'{}');t[dayKey]=(t[dayKey]||0)+1;localStorage.setItem('drill.today',JSON.stringify({[dayKey]:t[dayKey]}));showToday()}
 function showToday(){const n=(JSON.parse(localStorage.getItem('drill.today')||'{}')[dayKey])||0;$('todayCount').textContent=n?`${n} drill${n>1?'s':''} done today ✓`:''}
-function mark(id){seen[id]=Date.now();localStorage.setItem('drill.seen',JSON.stringify(seen))}
+let undo=null;
+function mark(id){undo={id,prev:seen[id]};seen[id]=Date.now();localStorage.setItem('drill.seen',JSON.stringify(seen))}
 // recently seen = drawn far less; High-Yield = drawn twice as often
 function pick(arr,hy){const now=Date.now();const w=arr.map(x=>{const age=(now-(seen[x.id]||0))/864e5;return (hy&&x.hy?2:1)*(age<1?.08:age<3?.35:1)});
   let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
@@ -131,9 +133,11 @@ function chips(){
 function startTimer(){clearInterval(timer);const end=Date.now()+300e3;const tick=()=>{const el=$('tm');if(!el){clearInterval(timer);return}
   const left=Math.max(0,Math.round((end-Date.now())/1e3));el.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
   if(!left){clearInterval(timer);el.textContent='5:00 ✓';el.classList.add('done');const t=$('tu');if(t)t.style.display='block';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}};tick();timer=setInterval(tick,1000)}
-function head(kind,s,extra){const c=SUB[s]||SUB.all;return `<div class="kick" style="--c:${c.c}">${kind} · ${esc(c.l)}${extra||''}<span class="tm" id="tm">5:00</span></div>`}
+function head(kind,s,extra){const c=SUB[s]||SUB.all;return `<div class="kick" style="--c:${c.c}">${kind} · ${esc(c.l)}${extra||''}<span class="tm" id="tm">5:00</span><button class="x" onclick="quit()">✕ Stop</button></div>`}
 const doneRow=`<div class="timesup" id="tu">Time. That's a rep. ✓</div><div class="row"><button class="btn" onclick="go()">🎲 Another</button><button class="btn pri" onclick="finish()">Done ✓</button></div>`;
-function finish(){clearInterval(timer);bumpToday();$('stage').innerHTML=`<div class="card"><h3>Nice. One rep in. ✓</h3><div class="how">That's the whole job. Another one, or back to life.</div><div class="row"><button class="btn pri" onclick="go()">🎲 One more</button></div></div>`}
+// Stop = walk away mid-drill: no rep counted, and the sheet goes back in the pool as if never drawn
+function quit(){clearInterval(timer);if(undo){if(undo.prev)seen[undo.id]=undo.prev;else delete seen[undo.id];localStorage.setItem('drill.seen',JSON.stringify(seen));undo=null}$('stage').innerHTML='';window.scrollTo({top:0,behavior:'smooth'})}
+function finish(){clearInterval(timer);undo=null;bumpToday();$('stage').innerHTML=`<div class="card"><h3>Nice. One rep in. ✓</h3><div class="how">That's the whole job. Another one, or back to life.</div><div class="row"><button class="btn pri" onclick="go()">🎲 One more</button></div></div>`}
 
 function go(k){
   const kinds=['flash','quiz','redraw'].filter(x=>pool[x]().length);
