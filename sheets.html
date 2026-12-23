@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mental Model Sheets · MCAT</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A color-coded set of MCAT mental model reference sheets, one pastel paper color per subject: biology, general chemistry, organic chemistry, psychology and sociology, and physics. Each sheet has a simple diagram, a mnemonic, the must-know facts and a common trap, plus a checkbox to mark it drawn from memory. Works like a stack of colored study sheets or a visual cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm study companion, clear and friendly
+   IDEA: a stack of colored copy-paper study sheets, one color per subject
+   PICTURE: fanned stack of five colored sheets = the color key; each card is a sheet with its own drawn model
+   COLOUR and TYPE: white-blue ground, fun light blue accent, five pastel papers (one purple); DM Sans
+   LAYOUT: header with key + progress, sticky subject links, sections of sheet cards */
+:root{color-scheme:light dark;--bg:light-dark(#f5f9ff,#0e1320);--ink:light-dark(#15223b,#e6ecf7);--mute:light-dark(#4d5b76,#a9b4c9);--acc:light-dark(#2f7bf6,#82b4ff);--line:light-dark(#c9d6ea,#2c3850);--coral:light-dark(#e2553a,#ff8a70);--card:light-dark(#ffffff,#161d2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bio{--p:light-dark(#dcebff,#1a2944);--k:light-dark(#2563c9,#8ab8ff)}
+.gen{--p:light-dark(#d9f2e3,#173127);--k:light-dark(#1d8656,#72d6a3)}
+.org{--p:light-dark(#ffe3cd,#3a2617);--k:light-dark(#c25e17,#ffb07a)}
+.psy{--p:light-dark(#ffdde8,#3a1c29);--k:light-dark(#c23a6e,#ff9cc0)}
+.phy{--p:light-dark(#e7defb,#28203e);--k:light-dark(#6a4cc6,#bba6ff)}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(34px,5vw,50px);font-weight:700}
+.hero p{color:var(--mute);max-width:56ch;margin:12px 0 0}
+.steps{margin:18px 0 0;padding-left:22px}.steps li{margin:4px 0}
+.stack{width:100%;height:auto;display:block}
+.stack text{font:600 14px "DM Sans",sans-serif;fill:#15223b}
+.prog{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:20px}
+.meter{flex:1 1 180px;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.saved{font-size:14px;color:var(--mute);white-space:nowrap}
+.btn{font:500 15px "DM Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+.btn[aria-pressed=true]{background:var(--acc);color:var(--card)}
+.btn:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.stackbox{order:-1;max-width:420px}}
+</style>
+<header class="band"><div class="wrap hero">
+  <div>
+    <p style="margin:0 0 10px"><a href="drill.html" style="color:var(--acc);font-weight:700;text-decoration:none">‹ 5-Min Drill</a></p>
+    <h1>Mental model sheets</h1>
+    <p>Twenty high-yield models, one paper color per subject. Each sheet is something to copy onto real paper, then redraw from a blank page.</p>
+    <ol class="steps">
+      <li>Copy a sheet onto its color.</li>
+      <li>Two days later, redraw it from memory.</li>
+      <li>Check against this page, then tick it.</li>
+    </ol>
+    <div class="prog">
+      <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+      <strong id="count">0 of 20 drawn from memory</strong>
+      <span class="saved" id="saved"></span>
+      <button class="btn" id="quiz" aria-pressed="false">Self-test: hide details</button>
+    </div>
+  </div>
+  <div class="stackbox">
+    <svg class="stack" viewBox="0 0 420 300" role="img" aria-label="Color key: blue biology, green general chemistry, orange organic chemistry, pink psych and soc, purple physics">
+      <defs><filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity=".14"/></filter></defs>
+      <g filter="url(#sh)">
+        <g transform="rotate(-14 210 260)"><rect x="60" y="30" width="220" height="200" rx="10" fill="#e7defb"/><text x="76" y="62">P · Purple · Physics</text></g>
+        <g transform="rotate(-7 210 260)"><rect x="80" y="40" width="220" height="200" rx="10" fill="#ffdde8"/><text x="96" y="72">P · Pink · Psych/Soc</text></g>
+        <g><rect x="100" y="50" width="220" height="200" rx="10" fill="#ffe3cd"/><text x="116" y="82">O · Orange · Orgo</text></g>
+        <g transform="rotate(7 210 260)"><rect x="120" y="60" width="220" height="200" rx="10" fill="#d9f2e3"/><text x="136" y="92">G · Green · Gen chem</text></g>
+        <g transform="rotate(14 210 260)"><rect x="140" y="70" width="220" height="200" rx="10" fill="#dcebff"/><text x="156" y="102">B · Blue · Bio</text>
+          <path d="M160 130h160M160 150h130M160 170h150M160 190h110" stroke="#9db8e0" stroke-width="3" stroke-linecap="round"/></g>
+      </g>
+    </svg>
+  </div>
+</div></header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:8px;padding:10px max(5vw,16px);max-width:1240px;margin:0 auto;overflow-x:auto}
+.nav a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--p);color:var(--ink);text-decoration:none;font-weight:500}
+.nav a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--k)}
+@media(min-width:901px){.nav{position:sticky}}
+@media(max-width:900px){.nav{position:static}}
+</style>
+<nav class="nav" aria-label="Subjects"><div class="scroll">
+  <a class="bio" href="#bio">Bio</a><a class="gen" href="#gen">Gen chem</a><a class="org" href="#org">Orgo</a><a class="psy" href="#psy">Psych/Soc</a><a class="phy" href="#phy">Physics</a>
+</div></nav>
+
+<style>
+.sec{border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,3.4vw,34px);display:flex;align-items:center;gap:12px}
+.sec h2::before{content:"";width:22px;height:28px;border-radius:4px;background:var(--p);box-shadow:inset 0 0 0 2px var(--k)}
+.sec .lede{color:var(--mute);margin:6px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.sheet{background:var(--p);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.sheet h3{font-size:21px}
+.sheet svg{width:100%;height:auto;display:block;background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:12px}
+.sheet svg text{font:12px "DM Sans",sans-serif;fill:var(--ink)}
+.sheet svg .b{font-weight:700}.sheet svg .s{font-size:10.5px;fill:var(--mute)}
+.sk{stroke:var(--ink);fill:none;stroke-width:1.6}.ka{stroke:var(--k);fill:none;stroke-width:2.4}.co{stroke:var(--coral);fill:none;stroke-width:2.4}
+.fk{fill:var(--k)}.fc{fill:var(--coral)}.box{fill:var(--card);stroke:var(--k);stroke-width:1.5}
+.mn{background:var(--card);border-radius:12px;padding:10px 12px;font-size:15px}
+.mn b{color:var(--k)}
+.sheet ul{margin:0;padding-left:20px;font-size:15px}.sheet li{margin:3px 0}
+.trap{font-size:15px;margin:0}.trap b{color:var(--coral)}
+.eq{font-weight:700;font-size:17px}
+.tb{color:var(--acc)}.tc{color:var(--coral)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:auto;font-weight:500;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--k)}
+body.quiz .hide{filter:blur(6px);user-select:none;transition:filter .2s}
+body.quiz .hide:hover,body.quiz .hide:focus-within{filter:none}
+</style>
+
+<!-- ================= BIO ================= -->
+<section class="band sec bio" id="bio"><div class="wrap">
+<h2>Bio and biochem</h2>
+<p class="lede">Blue sheets. Organ systems are the newest material, so these lean toward mechanisms you can draw.</p>
+<div class="grid">
+
+<article class="sheet">
+<h3>Enzyme inhibition</h3>
+<svg viewBox="0 0 320 132" role="img" aria-label="Three Lineweaver-Burk plots: competitive lines cross on the y-axis, noncompetitive cross on the x-axis, uncompetitive are parallel">
+  <g><path class="sk" d="M30 12v90M6 90h92"/><path class="ka" d="M10 79L95 40"/><path class="co" d="M10 87L95 15"/><circle class="fk" cx="30" cy="70" r="3"/><text x="2" y="122" class="b">Competitive</text></g>
+  <g transform="translate(108 0)"><path class="sk" d="M30 12v90M6 90h92"/><path class="ka" d="M14 90L95 40"/><path class="co" d="M14 90L95 10"/><circle class="fk" cx="14" cy="90" r="3"/><text x="0" y="122" class="b">Noncompetitive</text></g>
+  <g transform="translate(216 0)"><path class="sk" d="M30 12v90M6 90h92"/><path class="ka" d="M10 85L95 45"/><path class="co" d="M10 70L95 30"/><text x="2" y="122" class="b">Uncompetitive</text></g>
+  <text x="34" y="14" class="s">1/v</text><text x="70" y="102" class="s">1/[S]</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Competitive Crosses at the Ceiling</b> (y-axis), <b>Non-competitive meets on the floor</b> (x-axis), <b>Uncompetitive lines never meet</b> (parallel). Blue = no inhibitor, coral = inhibitor.</div>
+<ul>
+<li>y-intercept = 1/V<sub>max</sub>; x-intercept = −1/K<sub>m</sub></li>
+<li>Competitive: K<sub>m</sub> ↑, V<sub>max</sub> same. Binds active site; beat it with more substrate</li>
+<li>Noncompetitive: V<sub>max</sub> ↓, K<sub>m</sub> same. Binds allosteric site</li>
+<li>Uncompetitive: both ↓. Binds only the ES complex</li>
+</ul>
+<p class="trap"><b>Trap:</b> mixed inhibitors lower V<sub>max</sub> and can move K<sub>m</sub> either way.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="bio-enz"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Glucose to ATP</h3>
+<svg viewBox="0 0 320 236" role="img" aria-label="Flow from glucose through glycolysis, pyruvate dehydrogenase, Krebs cycle and electron transport chain">
+  <rect class="box" x="10" y="8" width="300" height="44" rx="8"/><text x="22" y="27" class="b">Glycolysis · cytosol</text><text x="22" y="43" class="s">Glucose → 2 pyruvate · net 2 ATP, 2 NADH</text>
+  <rect class="box" x="10" y="66" width="300" height="44" rx="8"/><text x="22" y="85" class="b">PDH · matrix</text><text x="22" y="101" class="s">Pyruvate → acetyl-CoA · 1 NADH, 1 CO₂ each</text>
+  <rect class="box" x="10" y="124" width="300" height="44" rx="8"/><text x="22" y="143" class="b">Krebs · matrix</text><text x="22" y="159" class="s">Per acetyl-CoA: 3 NADH, 1 FADH₂, 1 GTP, 2 CO₂</text>
+  <rect class="box" x="10" y="182" width="300" height="44" rx="8"/><text x="22" y="201" class="b">ETC · inner membrane</text><text x="22" y="217" class="s">O₂ final acceptor · ~30–32 ATP total</text>
+  <path class="ka" d="M290 52v14M290 110v14M290 168v14"/>
+  <text x="200" y="62" class="s">no O₂ → lactate</text>
+</svg>
+<div class="hide">
+<div class="mn">Krebs order: <b>Citrate Is Krebs' Starting Substrate For Making Oxaloacetate</b> (citrate, isocitrate, α-KG, succinyl-CoA, succinate, fumarate, malate, OAA).</div>
+<ul>
+<li>Only glycolysis is outside the mitochondria</li>
+<li>Rate-limiting: PFK-1 (glycolysis), isocitrate DH (Krebs)</li>
+<li>Fermentation exists to regenerate NAD⁺ so glycolysis keeps running</li>
+<li>NADH ≈ 2.5 ATP, FADH₂ ≈ 1.5 ATP</li>
+</ul>
+<p class="trap"><b>Trap:</b> one glucose = two turns of Krebs. Double the per-acetyl numbers.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="bio-met"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>The nephron</h3>
+<svg viewBox="0 0 320 240" role="img" aria-label="Nephron loop: water leaves the descending limb, salt leaves the ascending limb, ADH acts on the collecting duct">
+  <path d="M0 92h320" stroke="var(--line)" stroke-dasharray="5 5"/><text x="250" y="86" class="s">cortex</text><text x="250" y="106" class="s">medulla</text>
+  <circle class="sk" cx="34" cy="40" r="16"/><text x="12" y="74" class="s">Bowman's</text>
+  <path class="sk" d="M50 40c10-14 20 14 30 0s20 14 30 0"/>
+  <path class="ka" d="M110 40V196c0 18 30 18 30 0V62h56"/>
+  <path class="sk" d="M196 62h14M222 30v190"/>
+  <g class="fk"><path d="M100 120l-12-5v10z"/><path d="M100 160l-12-5v10z"/></g>
+  <text x="54" y="142" class="b" fill="var(--k)">H₂O</text>
+  <g class="fc"><path d="M150 120l12-5v10z"/><path d="M150 160l12-5v10z"/></g>
+  <text x="166" y="142" class="b">NaCl</text>
+  <text x="62" y="28" class="s">PCT</text><text x="150" y="56" class="s">DCT</text><text x="228" y="200" class="s">collecting</text><text x="228" y="213" class="s">duct</text>
+  <text x="228" y="150" class="b">ADH</text><text x="228" y="164" class="s">water in</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Descending Drinks nothing, it Donates water.</b> <b>Ascending Adds salt</b> to the medulla and is waterproof.</div>
+<ul>
+<li>PCT: reabsorbs glucose, amino acids, ~65% of Na⁺ and water</li>
+<li>DCT: aldosterone → Na⁺ in, K⁺ out, water follows</li>
+<li>Collecting duct: ADH → aquaporins → concentrated urine</li>
+<li>Medulla gets saltier deeper (countercurrent multiplier)</li>
+</ul>
+<p class="trap"><b>Trap:</b> ADH moves water only (raises volume, lowers blood osmolarity). Aldosterone raises volume with osmolarity about the same.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="bio-neph"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Hormone types</h3>
+<svg viewBox="0 0 320 172" role="img" aria-label="Peptide hormone binds a membrane receptor and triggers cAMP; steroid hormone crosses the membrane to the nucleus">
+  <ellipse class="sk" cx="160" cy="96" rx="110" ry="66"/><circle class="ka" cx="190" cy="104" r="26"/><text x="172" y="108" class="s">nucleus</text>
+  <path class="co" d="M20 30L62 66"/><rect class="fc" x="60" y="62" width="12" height="18" rx="3" transform="rotate(-35 66 71)"/>
+  <text x="6" y="22" class="b">Peptide</text><text x="74" y="104" class="s">cAMP</text><path class="co" d="M74 84l8 10" stroke-dasharray="3 3"/>
+  <path class="ka" d="M300 22L206 84"/><text x="250" y="16" class="b">Steroid</text><text x="216" y="146" class="s">transcription</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Peptides Page you</b> from outside (surface receptor, 2nd messenger, fast). <b>Steroids Stroll in</b> (cross membrane, change transcription, slow and lasting). Anterior pituitary: <b>FLAT PEG</b>.</div>
+<ul>
+<li>FLAT PEG: FSH, LH, ACTH, TSH, Prolactin, Endorphins, GH (FLAT = tropic)</li>
+<li>Posterior pituitary releases ADH + oxytocin, made in the hypothalamus</li>
+<li>Steroids: adrenal cortex + gonads. Need carrier proteins in blood</li>
+<li>Amines split: epinephrine acts like a peptide, thyroid hormone like a steroid</li>
+</ul>
+<p class="trap"><b>Trap:</b> cortisol is a steroid from the cortex; epinephrine is from the medulla.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="bio-horm"> Drew it from memory</label>
+</article>
+
+</div></div></section>
+
+<!-- ================= GEN CHEM ================= -->
+<section class="band sec gen" id="gen"><div class="wrap">
+<h2>Gen chem</h2>
+<p class="lede">Green sheets. In the pH sheet, blue is always base and coral is always acid.</p>
+<div class="grid">
+
+<article class="sheet">
+<h3>pH and Henderson–Hasselbalch</h3>
+<p class="eq">pH = pK<sub>a</sub> + log ( <span class="tb">[A⁻]</span> / <span class="tc">[HA]</span> )</p>
+<svg viewBox="0 0 320 120" role="img" aria-label="Ratio scale: each tenfold change in base to acid ratio moves pH one unit from pKa">
+  <path class="sk" d="M20 64h280"/>
+  <g font-size="12"><path class="sk" d="M30 58v12M95 58v12M160 52v24M225 58v12M290 58v12"/></g>
+  <text x="18" y="46" class="b">1:100</text><text x="84" y="46" class="b">1:10</text><text x="150" y="40" class="b">1:1</text><text x="212" y="46" class="b">10:1</text><text x="272" y="46" class="b">100:1</text>
+  <text x="18" y="90">−2</text><text x="88" y="90">−1</text><text x="140" y="94" class="b">pH = pKa</text><text x="218" y="90">+1</text><text x="282" y="90">+2</text>
+  <text x="20" y="112" class="b" fill="var(--coral)">HA wins</text><text x="248" y="112" class="b" fill="var(--k)">A⁻ wins</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Base on top, pH goes up.</b> More <span class="tb">A⁻</span> → pH above pK<sub>a</sub>. <b>Half and half = log 1 = 0</b>, so pH = pK<sub>a</sub> at half-equivalence. Below pK<sub>a</sub>, the proton stays on.</div>
+<ul>
+<li>Every 10× in the ratio = 1 pH unit</li>
+<li>Mental math: −log(a × 10⁻ᵇ) ≈ b − log a</li>
+<li>log 2 = 0.3, log 3 = 0.5, log 5 = 0.7</li>
+<li>[H⁺] = 2 × 10⁻⁴ → pH ≈ 4 − 0.3 = 3.7</li>
+</ul>
+<p class="trap"><b>Trap:</b> smaller pK<sub>a</sub> = stronger acid. Best buffer = pK<sub>a</sub> within ±1 of target pH.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="gen-ph"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Gibbs free energy</h3>
+<p class="eq">ΔG = ΔH − TΔS</p>
+<svg viewBox="0 0 320 170" role="img" aria-label="Two by two grid of enthalpy and entropy signs and when each is spontaneous">
+  <text x="118" y="16" class="b">ΔS +</text><text x="236" y="16" class="b">ΔS −</text>
+  <text x="4" y="62" class="b">ΔH −</text><text x="4" y="136" class="b">ΔH +</text>
+  <rect class="box" x="70" y="24" width="118" height="68" rx="8"/><text x="82" y="54" class="b" fill="var(--k)">Always</text><text x="82" y="72" class="s">spontaneous</text>
+  <rect class="box" x="194" y="24" width="118" height="68" rx="8"/><text x="206" y="54" class="b">Low T only</text><text x="206" y="72" class="s">H wins when cold</text>
+  <rect class="box" x="70" y="98" width="118" height="68" rx="8"/><text x="82" y="128" class="b">High T only</text><text x="82" y="146" class="s">TΔS wins when hot</text>
+  <rect class="box" x="194" y="98" width="118" height="68" rx="8"/><text x="206" y="128" class="b" fill="var(--coral)">Never</text><text x="206" y="146" class="s">reverse is spontaneous</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Heat helps things spread:</b> high T boosts the entropy term. <b>Good guys travel together:</b> K &gt; 1, ΔG° &lt; 0, E° &gt; 0.</div>
+<ul>
+<li>ΔG° = −RT ln K = −nFE°</li>
+<li>ΔG &lt; 0 spontaneous; ΔG = 0 at equilibrium</li>
+<li>Spontaneous says nothing about speed (kinetics)</li>
+</ul>
+<p class="trap"><b>Trap:</b> catalysts lower activation energy, never ΔG.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="gen-gibbs"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Electrochemical cells</h3>
+<svg viewBox="0 0 320 170" role="img" aria-label="Galvanic cell: electrons flow through the wire from anode to cathode, salt bridge connects the beakers">
+  <path class="sk" d="M20 70v80h100V70M200 70v80h100V70"/><path d="M22 100h96v48H22zM202 100h96v48h-96z" fill="var(--k)" opacity=".18"/>
+  <path class="sk" d="M60 60v70M260 60v70"/><path class="sk" d="M60 60V22h200v38"/>
+  <path class="ka" d="M100 22h120"/><path class="fk" d="M226 22l-10-5v10z"/><text x="138" y="14" class="b">e⁻ →</text>
+  <path class="sk" d="M96 112V86h128v26" stroke-width="6" opacity=".35"/><text x="132" y="80" class="s">salt bridge</text>
+  <text x="26" y="166" class="b">Anode · Ox</text><text x="206" y="166" class="b">Cathode · Red</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>AN OX, RED CAT.</b> <b>LEO says GER</b> (lose e⁻ = oxidation, gain = reduction). Electrons always run <b>A → C</b>, alphabetical.</div>
+<ul>
+<li>Galvanic: spontaneous, E° &gt; 0, anode (−), cathode (+)</li>
+<li>Electrolytic: needs power, E° &lt; 0, anode (+), cathode (−)</li>
+<li>Cations drift to the cathode, anions to the anode</li>
+<li>E°cell = E°cathode − E°anode (reduction potentials)</li>
+</ul>
+<p class="trap"><b>Trap:</b> electrolytic flips the signs, never the jobs. Anode still oxidizes.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="gen-echem"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Equilibrium: Q vs K</h3>
+<svg viewBox="0 0 320 120" role="img" aria-label="Number line: if Q is less than K the reaction moves forward, if greater it moves in reverse">
+  <path class="sk" d="M16 60h288"/><path class="sk" d="M160 46v28" stroke-width="3"/><text x="154" y="38" class="b">K</text>
+  <circle class="fk" cx="60" cy="60" r="6"/><text x="48" y="90" class="b">Q &lt; K</text><path class="ka" d="M74 60h60"/><path class="fk" d="M140 60l-10-5v10z"/><text x="44" y="108" class="s">goes forward →</text>
+  <circle class="fc" cx="260" cy="60" r="6"/><text x="246" y="90" class="b">Q &gt; K</text><path class="co" d="M246 60h-60"/><path class="fc" d="M180 60l10-5v10z"/><text x="212" y="108" class="s">← goes reverse</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Q is the queue:</b> if Q is short of K, the line moves forward. <b>Only Temperature Touches K.</b></div>
+<ul>
+<li>Add reactant or remove product → shifts right</li>
+<li>↑ pressure (smaller volume) → side with fewer gas moles</li>
+<li>Treat heat as a reactant (endo) or product (exo)</li>
+<li>Pure solids and liquids stay out of Q and K</li>
+</ul>
+<p class="trap"><b>Trap:</b> catalysts and inert gas at constant volume cause no shift.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="gen-eq"> Drew it from memory</label>
+</article>
+
+</div></div></section>
+
+<!-- ================= ORGO ================= -->
+<section class="band sec org" id="org"><div class="wrap">
+<h2>Orgo</h2>
+<p class="lede">Orange sheets. Draw the decision, not every reaction.</p>
+<div class="grid">
+
+<article class="sheet">
+<h3>SN1, SN2, E1, E2</h3>
+<svg viewBox="0 0 320 196" role="img" aria-label="Decision tree by substrate: primary goes SN2, tertiary goes SN1 or E1 or E2 with strong base, secondary depends on reagent and solvent">
+  <rect class="box" x="110" y="6" width="100" height="30" rx="8"/><text x="126" y="26" class="b">Substrate?</text>
+  <path class="sk" d="M130 36L50 66M160 36v30M190 36l80 30"/>
+  <rect class="box" x="6" y="66" width="92" height="30" rx="8"/><text x="18" y="86" class="b">Methyl/1°</text>
+  <rect class="box" x="114" y="66" width="92" height="30" rx="8"/><text x="150" y="86" class="b">2°</text>
+  <rect class="box" x="222" y="66" width="92" height="30" rx="8"/><text x="258" y="86" class="b">3°</text>
+  <text x="14" y="120" class="b" fill="var(--k)">SN2</text><text x="14" y="136" class="s">bulky strong</text><text x="14" y="149" class="s">base → E2</text>
+  <text x="112" y="116" class="s">strong nuc +</text><text x="112" y="129" class="s">aprotic → <tspan class="b" fill="var(--k)">SN2</tspan></text>
+  <text x="112" y="149" class="s">strong base → <tspan class="b">E2</tspan></text>
+  <text x="112" y="169" class="s">weak nuc + protic</text><text x="112" y="182" class="s">→ <tspan class="b" fill="var(--coral)">SN1/E1</tspan></text>
+  <text x="222" y="116" class="s">weak nuc, protic</text><text x="222" y="129" class="s">→ <tspan class="b" fill="var(--coral)">SN1/E1</tspan></text>
+  <text x="222" y="149" class="s">strong base → <tspan class="b">E2</tspan></text><text x="222" y="169" class="s">never SN2</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>SN2 = two in the rate law</b>, one step, needs an uncrowded carbon. <b>SN1 = goes solo</b>, waits for a stable carbocation. <b>Aprotic = A-plus for SN2.</b> Heat favors elimination.</div>
+<ul>
+<li>SN2: backside attack, inversion, rate = k[RX][Nu]</li>
+<li>SN1: carbocation, racemic mix, rearrangements, rate = k[RX]</li>
+<li>E2: anti-periplanar H; Zaitsev (more substituted) unless bulky base</li>
+<li>Good leaving group = weak base (I⁻ &gt; Br⁻ &gt; Cl⁻ ≫ F⁻)</li>
+</ul>
+<p class="trap"><b>Trap:</b> OH⁻ is a terrible leaving group until protonated to water.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="org-sn"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Carbonyl reactivity ladder</h3>
+<svg viewBox="0 0 320 170" role="img" aria-label="Staircase from most to least reactive: acyl chloride, anhydride, ester and acid, amide; reactions go downhill only">
+  <path class="ka" d="M10 40h76v34h76v34h76v34h72"/>
+  <text x="12" y="30" class="b">Acyl chloride</text><text x="90" y="64" class="b">Anhydride</text><text x="166" y="98" class="b">Ester / acid</text><text x="246" y="132" class="b">Amide</text>
+  <text x="12" y="164" class="s">most reactive</text><text x="230" y="164" class="s">most stable</text>
+  <path class="co" d="M40 70q40 60 120 70" stroke-dasharray="4 4"/><path class="fc" d="M168 141l-11 2 3-9z"/><text x="40" y="100" class="s">downhill only</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Crazy Aunts Eat Apples:</b> Chloride → Anhydride → Ester → Amide. A ball only rolls <b>downhill</b>: you can turn a step into anything below it.</div>
+<ul>
+<li>Better leaving group = more reactive (Cl⁻ best, NH₂⁻ worst)</li>
+<li>Nucleophilic acyl substitution: add, then kick out the leaving group</li>
+<li>Aldehyde &gt; ketone: less crowded, fewer electron-donating groups</li>
+<li>Amides are stable because of resonance (peptide bonds!)</li>
+</ul>
+<p class="trap"><b>Trap:</b> aldehydes and ketones do addition, not substitution. No leaving group.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="org-carb"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Spectroscopy cheat zones</h3>
+<svg viewBox="0 0 320 130" role="img" aria-label="Proton NMR scale from 12 to 0 ppm with zones: carboxylic acid, aldehyde, aromatic, alkene, next to oxygen, next to carbonyl, alkyl">
+  <path class="sk" d="M10 70h300"/>
+  <g class="s"><text x="6" y="88">12</text><text x="104" y="88">8</text><text x="154" y="88">6</text><text x="204" y="88">4</text><text x="254" y="88">2</text><text x="302" y="88">0</text></g>
+  <rect x="10" y="50" width="50" height="16" rx="4" class="fc" opacity=".7"/><text x="12" y="44" class="s">COOH 10–12</text>
+  <rect x="60" y="56" width="25" height="10" rx="3" class="fk" opacity=".8"/><text x="58" y="30" class="s">CHO 9–10</text>
+  <rect x="110" y="50" width="38" height="16" rx="4" class="fk" opacity=".5"/><text x="104" y="44" class="s">aromatic</text>
+  <rect x="148" y="56" width="50" height="10" rx="3" class="fk" opacity=".3"/><text x="150" y="110" class="s">alkene 4.5–6.5</text>
+  <rect x="210" y="50" width="25" height="16" rx="4" class="fc" opacity=".45"/><text x="196" y="44" class="s">C–O, C–X 3–4</text>
+  <rect x="248" y="56" width="16" height="10" rx="3" class="fc" opacity=".3"/><text x="238" y="110" class="s">α to C=O ~2</text>
+  <rect x="272" y="50" width="25" height="16" rx="4" class="fk" opacity=".3"/><text x="272" y="124" class="s">alkyl</text>
+  <text x="10" y="124" class="b">← downfield (deshielded)</text>
+</svg>
+<div class="hide">
+<div class="mn">IR: <b>carbonyl is a sharp 17</b> (~1700 cm⁻¹), <b>alcohol is a broad 32</b> (3200–3600). In NMR, <b>electronegative neighbors push you left</b> (downfield).</div>
+<ul>
+<li>IR: carboxylic acid O–H very broad 2500–3300; N–H ~3300 (1° amine = 2 spikes)</li>
+<li>IR: C≡C / C≡N ~2100–2250</li>
+<li>NMR splitting: n + 1 rule (n = neighboring H's)</li>
+<li>Integration = how many H's; # peaks = # unique H environments</li>
+</ul>
+<p class="trap"><b>Trap:</b> UV-Vis needs conjugation; more conjugation → longer λ absorbed.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="org-spec"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Isomer flowchart</h3>
+<svg viewBox="0 0 320 180" role="img" aria-label="Flowchart: same formula, same connectivity, then mirror images give enantiomers otherwise diastereomers; different connectivity gives constitutional isomers">
+  <rect class="box" x="90" y="6" width="140" height="28" rx="8"/><text x="104" y="25" class="b">Same formula</text>
+  <path class="sk" d="M160 34v14"/>
+  <rect class="box" x="70" y="48" width="180" height="28" rx="8"/><text x="82" y="67" class="b">Same connectivity?</text>
+  <path class="sk" d="M90 76L50 102M230 76l40 26"/><text x="56" y="92" class="s">no</text><text x="250" y="92" class="s">yes</text>
+  <text x="6" y="118" class="b">Constitutional</text>
+  <text x="226" y="118" class="b">Stereoisomers</text>
+  <path class="sk" d="M262 124v10"/>
+  <text x="168" y="148" class="s">every center flipped?</text>
+  <path class="sk" d="M210 154l-30 10M290 154l14 10"/>
+  <text x="130" y="176" class="b" fill="var(--k)">Enantiomers</text><text x="250" y="176" class="b" fill="var(--coral)">Diastereo</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Enantiomers = Every center flipped. Diastereomers = Different, some flipped.</b> R/S: lowest priority in back, 1 → 2 → 3 clockwise = <b>R</b>ight.</div>
+<ul>
+<li>Priority by atomic number; lowest pointing at you → flip your answer</li>
+<li>Max stereoisomers = 2ⁿ (n = chiral centers)</li>
+<li>Meso: chiral centers + internal mirror plane → achiral</li>
+<li>Cis/trans isomers are diastereomers</li>
+</ul>
+<p class="trap"><b>Trap:</b> enantiomers share every physical property except the direction they rotate light.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="org-iso"> Drew it from memory</label>
+</article>
+
+</div></div></section>
+
+<!-- ================= PSYCH / SOC ================= -->
+<section class="band sec psy" id="psy"><div class="wrap">
+<h2>Psych and soc</h2>
+<p class="lede">Pink sheets. These are mostly frameworks, so draw grids and ladders.</p>
+<div class="grid">
+
+<article class="sheet">
+<h3>Operant conditioning</h3>
+<svg viewBox="0 0 320 176" role="img" aria-label="Two by two grid: positive reinforcement adds good, negative reinforcement removes bad, positive punishment adds bad, negative punishment removes good">
+  <text x="104" y="16" class="b">+ Add</text><text x="222" y="16" class="b">− Remove</text>
+  <text x="4" y="56" class="b">Behavior</text><text x="4" y="70" class="b" fill="var(--k)">↑</text><text x="4" y="132" class="b">Behavior</text><text x="4" y="146" class="b" fill="var(--coral)">↓</text>
+  <rect class="box" x="70" y="24" width="118" height="70" rx="8"/><text x="80" y="48" class="b">+ Reinforcement</text><text x="80" y="68" class="s">add something nice</text><text x="80" y="82" class="s">(treat for homework)</text>
+  <rect class="box" x="194" y="24" width="122" height="70" rx="8"/><text x="202" y="48" class="b">− Reinforcement</text><text x="202" y="68" class="s">remove something bad</text><text x="202" y="82" class="s">(seatbelt beep stops)</text>
+  <rect class="box" x="70" y="100" width="118" height="70" rx="8"/><text x="80" y="124" class="b">+ Punishment</text><text x="80" y="144" class="s">add something bad</text><text x="80" y="158" class="s">(speeding ticket)</text>
+  <rect class="box" x="194" y="100" width="122" height="70" rx="8"/><text x="202" y="124" class="b">− Punishment</text><text x="202" y="144" class="s">remove something nice</text><text x="202" y="158" class="s">(phone taken away)</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Positive and negative are math</b> (+ add, − subtract). <b>Reinforcement and punishment are direction</b> (behavior up or down). Answer the two questions separately.</div>
+<ul>
+<li>Variable-ratio = most resistant to extinction (slot machine)</li>
+<li>Fixed-interval → "scallop" (cramming before the deadline)</li>
+<li>Escape and avoidance = negative reinforcement</li>
+<li>Classical: neutral + UCS → CS → CR (involuntary responses)</li>
+</ul>
+<p class="trap"><b>Trap:</b> negative reinforcement is not punishment. It increases behavior.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="psy-op"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Piaget's stages</h3>
+<svg viewBox="0 0 320 170" role="img" aria-label="Four rising steps: sensorimotor 0 to 2, preoperational 2 to 7, concrete operational 7 to 11, formal operational 12 and up">
+  <path class="ka" d="M8 150h70v-34h76v-34h76v-34h82"/>
+  <text x="10" y="142" class="b">S · 0–2</text><text x="10" y="166" class="s">object permanence</text>
+  <text x="84" y="108" class="b">P · 2–7</text><text x="84" y="132" class="s">egocentric, pretend</text>
+  <text x="160" y="74" class="b">C · 7–11</text><text x="160" y="98" class="s">conservation</text>
+  <text x="236" y="40" class="b">F · 12+</text><text x="236" y="64" class="s">abstract, "what if"</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Some People Can Fly:</b> Sensorimotor, Preoperational, Concrete, Formal. Ages roughly <b>2, 7, 11</b> as the doorways.</div>
+<ul>
+<li>Preoperational fails conservation (tall glass "has more")</li>
+<li>Concrete: logic about real objects, not hypotheticals</li>
+<li>Vygotsky: zone of proximal development (learning with help)</li>
+<li>Assimilation = fit into old schema; accommodation = change the schema</li>
+</ul>
+<p class="trap"><b>Trap:</b> object permanence belongs to sensorimotor, not preoperational.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="psy-pia"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Memory model</h3>
+<svg viewBox="0 0 320 196" role="img" aria-label="Sensory memory to short-term memory to long-term memory, which splits into explicit (episodic and semantic) and implicit (procedural and priming)">
+  <rect class="box" x="6" y="8" width="90" height="40" rx="8"/><text x="16" y="26" class="b">Sensory</text><text x="16" y="41" class="s">&lt; 1–4 s</text>
+  <rect class="box" x="114" y="8" width="92" height="40" rx="8"/><text x="122" y="26" class="b">Short-term</text><text x="122" y="41" class="s">7 ± 2 · ~30 s</text>
+  <rect class="box" x="224" y="8" width="90" height="40" rx="8"/><text x="232" y="26" class="b">Long-term</text><text x="232" y="41" class="s">unlimited</text>
+  <path class="ka" d="M96 28h18M206 28h18"/><text x="92" y="62" class="s">attention</text><text x="200" y="62" class="s">encoding</text>
+  <path class="sk" d="M269 48v30M160 78h160"/><path class="sk" d="M160 78v18M300 78v18"/>
+  <text x="124" y="112" class="b" fill="var(--k)">Explicit</text><text x="124" y="128" class="s">episodic (events)</text><text x="124" y="142" class="s">semantic (facts)</text><text x="124" y="158" class="s">hippocampus</text>
+  <text x="246" y="112" class="b" fill="var(--coral)">Implicit</text><text x="246" y="128" class="s">procedural</text><text x="246" y="142" class="s">priming</text><text x="246" y="158" class="s">cerebellum, BG</text>
+  <text x="6" y="190" class="s">Working memory: loop, sketchpad, central executive</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Explicit = you can EXPLain it.</b> Implicit = you just do it (riding a bike). <b>Episodic = Episode</b> of your life; <b>Semantic = Sentences</b> of facts.</div>
+<ul>
+<li>Iconic (visual) &lt; 1 s; echoic (sound) 2–4 s</li>
+<li>Serial position: primacy = LTM, recency = STM</li>
+<li>Chunking expands STM capacity</li>
+<li>Retrieval: recall &lt; recognition (recognition is easier)</li>
+</ul>
+<p class="trap"><b>Trap:</b> damage to the hippocampus spares procedural memory (H.M. could still learn mirror drawing).</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="psy-mem"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Sociology lenses</h3>
+<svg viewBox="0 0 320 180" role="img" aria-label="Scale from macro to micro: functionalism and conflict theory at macro level, social constructionism in between, symbolic interactionism at micro level">
+  <path class="sk" d="M24 14v152"/><path class="sk" d="M18 22l6-10 6 10"/><text x="34" y="20" class="s">macro</text><text x="34" y="170" class="s">micro</text>
+  <rect class="box" x="70" y="10" width="116" height="44" rx="8"/><text x="80" y="29" class="b">Functionalism</text><text x="80" y="45" class="s">parts keep it stable</text>
+  <rect class="box" x="196" y="10" width="118" height="44" rx="8"/><text x="206" y="29" class="b">Conflict</text><text x="206" y="45" class="s">groups compete</text>
+  <rect class="box" x="120" y="66" width="150" height="44" rx="8"/><text x="130" y="85" class="b">Constructionism</text><text x="130" y="101" class="s">shared agreements</text>
+  <rect class="box" x="70" y="124" width="190" height="44" rx="8"/><text x="80" y="143" class="b">Symbolic interactionism</text><text x="80" y="159" class="s">meaning from interaction</text>
+</svg>
+<div class="hide">
+<div class="mn">Picture it: <b>Functionalism = body organs</b> working together. <b>Conflict = tug-of-war</b> over resources. <b>Constructionism = money</b> (paper we all agree on). <b>Symbolic interactionism = a handshake's meaning.</b></div>
+<ul>
+<li>Functionalism: Durkheim; manifest (intended) vs latent (unintended) functions</li>
+<li>Conflict: Marx; power and inequality</li>
+<li>Symbolic interactionism: Mead; micro, face-to-face</li>
+<li>Rational choice / exchange: people weigh costs and benefits</li>
+</ul>
+<p class="trap"><b>Trap:</b> if the stem says "small-group interactions" or "symbols," it's symbolic interactionism, not constructionism.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="psy-soc"> Drew it from memory</label>
+</article>
+
+</div></div></section>
+
+<!-- ================= PHYSICS ================= -->
+<section class="band sec phy" id="phy"><div class="wrap">
+<h2>Physics</h2>
+<p class="lede">Purple sheets. Start with pressure: name every kind, then draw it.</p>
+<div class="grid">
+
+<article class="sheet">
+<h3>The kinds of pressure</h3>
+<svg viewBox="0 0 320 180" role="img" aria-label="Tank of fluid showing pressure increases with depth, and a pipe that narrows so fluid speeds up and pressure drops">
+  <path class="sk" d="M14 30v136h110V30"/><path d="M16 50h106v114H16z" fill="var(--k)" opacity=".2"/><path class="ka" d="M16 50h106"/>
+  <text x="20" y="44" class="s">P atm</text><path class="sk" d="M70 52v66" stroke-dasharray="3 3"/><text x="76" y="90" class="b">h</text>
+  <circle class="fc" cx="70" cy="120" r="5"/><text x="20" y="150" class="s">P = P atm + ρgh</text>
+  <path class="sk" d="M150 60h50l30 22h80M150 130h50l30-22h80"/>
+  <path d="M152 62h47l30 22h79v22h-79l-30 22h-47z" fill="var(--k)" opacity=".2"/>
+  <path class="ka" d="M158 95h30"/><path class="fk" d="M194 95l-9-5v10z"/><text x="156" y="82" class="s">slow</text>
+  <path class="co" d="M246 95h44"/><path class="fc" d="M296 95l-9-5v10z"/><text x="252" y="76" class="s">fast</text>
+  <text x="152" y="152" class="b">high P</text><text x="250" y="130" class="b">low P</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Gauge ignores the sky</b> (gauge = absolute − atm = ρgh). <b>Speed steals pressure</b> (Bernoulli). <b>Squeeze the hose</b>: narrower = faster (A₁v₁ = A₂v₂).</div>
+<ul>
+<li>P = F/A; 1 atm = 101 kPa = 760 mmHg</li>
+<li>Hydrostatic: depends on depth only, not container shape</li>
+<li>Pascal: F₁/A₁ = F₂/A₂ (small force over long distance lifts big load)</li>
+<li>Bernoulli: P + ½ρv² + ρgh = constant</li>
+<li>Buoyancy: F<sub>b</sub> = ρ<sub>fluid</sub> V<sub>submerged</sub> g</li>
+</ul>
+<p class="trap"><b>Trap:</b> buoyancy uses the fluid's density, not the object's.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="phy-pres"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Circuits</h3>
+<svg viewBox="0 0 320 150" role="img" aria-label="Series circuit with two resistors in a single loop and parallel circuit with resistors on separate branches">
+  <g><path class="sk" d="M20 40v80h120V40H104M56 40H20"/><path class="ka" d="M56 40l4-8 6 16 6-16 6 16 6-16 6 16 6-16 4 8"/>
+  <path class="ka" d="M140 64l-8 4 16 6-16 6 16 6-16 6 8 4"/><path class="sk" d="M12 74h16M16 84h8" stroke-width="3"/>
+  <text x="34" y="142" class="b">Series</text><text x="70" y="142" class="s">same I</text></g>
+  <g transform="translate(166 0)"><path class="sk" d="M10 40v80h130V40zM75 40v28M75 98v22"/><path class="ka" d="M75 68l-8 4 16 5-16 5 16 5-16 5 8 4"/><path class="ka" d="M140 64l-8 4 16 6-16 6 16 6-16 6 8 4"/>
+  <path class="sk" d="M2 74h16M6 84h8" stroke-width="3"/><text x="20" y="142" class="b">Parallel</text><text x="74" y="142" class="s">same V</text></g>
+</svg>
+<div class="hide">
+<div class="mn"><b>Resistors are Simple in Series</b> (just add). <b>Capacitors Combine in Parallel.</b> They're opposites, so the other arrangement uses reciprocals.</div>
+<ul>
+<li>V = IR; P = IV = I²R = V²/R</li>
+<li>Parallel R<sub>eq</sub> is smaller than the smallest resistor</li>
+<li>C = Q/V = ε₀A/d; a dielectric raises C</li>
+<li>Kirchhoff: junction = charge conserved; loop = energy conserved</li>
+</ul>
+<p class="trap"><b>Trap:</b> adding a parallel branch lowers total R and raises total current.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="phy-circ"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Lenses and mirrors</h3>
+<svg viewBox="0 0 320 168" role="img" aria-label="Ray diagram for a converging lens: object at 2F forms an inverted real image at 2F on the other side">
+  <path class="sk" d="M8 100h304" stroke-dasharray="4 4"/><path class="sk" d="M160 36c12 30 12 98 0 128c-12-30-12-98 0-128z"/>
+  <g class="s"><text x="104" y="116">F</text><text x="206" y="116">F</text><text x="52" y="116">2F</text><text x="252" y="116">2F</text></g>
+  <path d="M60 100V60" stroke="var(--k)" stroke-width="4"/><path class="fk" d="M60 54l-6 10h12z"/>
+  <path d="M260 100v40" stroke="var(--coral)" stroke-width="4"/><path class="fc" d="M260 146l-6-10h12z"/>
+  <path class="ka" d="M60 60h100l100 80" stroke-width="1.6"/><path class="ka" d="M60 60l200 80" stroke-width="1.6"/><path class="ka" d="M60 60l100 80h100" stroke-width="1.6"/>
+  <text x="18" y="40" class="b">object</text><text x="226" y="164" class="b">real, inverted</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>IR and UV, like light:</b> Inverted = Real, Upright = Virtual. Converging (concave mirror, convex lens) gets <b>+f</b>. Diverging is always virtual, upright, smaller.</div>
+<ul>
+<li>1/f = 1/o + 1/i; m = −i/o; mirror f = R/2</li>
+<li>+i = real (mirror: in front; lens: far side)</li>
+<li>Object inside f of a converging lens → virtual, upright, magnified</li>
+<li>Snell: n₁sinθ₁ = n₂sinθ₂; total internal reflection going high n → low n</li>
+</ul>
+<p class="trap"><b>Trap:</b> lens power P = 1/f in meters (diopters), so f = 20 cm → +5 D.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="phy-opt"> Drew it from memory</label>
+</article>
+
+<article class="sheet">
+<h3>Work and energy</h3>
+<svg viewBox="0 0 320 160" role="img" aria-label="Ball on a frictionless hill: at the top energy is all potential, at the bottom all kinetic">
+  <path class="sk" d="M10 40c60 0 80 100 150 100s80-50 150-50"/>
+  <circle class="fk" cx="30" cy="32" r="8"/><circle class="fc" cx="160" cy="132" r="8"/>
+  <g transform="translate(40 10)"><rect x="0" y="0" width="14" height="50" rx="3" class="fk"/><rect x="18" y="48" width="14" height="2" class="fc"/><text x="-2" y="64" class="s">PE KE</text></g>
+  <g transform="translate(190 66)"><rect x="0" y="48" width="14" height="2" class="fk"/><rect x="18" y="0" width="14" height="50" rx="3" class="fc"/><text x="-2" y="64" class="s">PE KE</text></g>
+  <text x="10" y="156" class="s">no friction: PE + KE stays constant</text>
+</svg>
+<div class="hide">
+<div class="mn"><b>Work is the bridge</b> between force and energy: W<sub>net</sub> = ΔKE. <b>Perpendicular does nothing</b>: no work when force ⊥ motion.</div>
+<ul>
+<li>W = Fd cosθ; KE = ½mv²; PE = mgh</li>
+<li>Double the speed → 4× the KE</li>
+<li>P = W/t (watts); friction turns energy into heat</li>
+<li>Gravity is conservative: path doesn't matter, only height</li>
+</ul>
+<p class="trap"><b>Trap:</b> carrying a box across a level room at constant speed = zero work by you on the box.</p>
+</div>
+<label class="chk"><input type="checkbox" data-m="phy-ener"> Drew it from memory</label>
+</article>
+
+</div></div></section>
+
+<style>
+footer{color:var(--mute);font-size:14px}
+</style>
+<footer class="band"><div class="wrap">Built from AAMC high-yield content areas. Add your Brem-specific details on the paper versions.</div></footer>
+
+<script>
+{
+const boxes=[...document.querySelectorAll('input[data-m]')];
+const bar=document.getElementById('bar'),count=document.getElementById('count'),savedEl=document.getElementById('saved'),quiz=document.getElementById('quiz');
+let state={done:{},saved:null},ref=null,ready=false,queue=Promise.resolve();
+const fmt=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function paint(){
+  let n=0;boxes.forEach(b=>{b.checked=!!state.done[b.dataset.m];if(b.checked)n++});
+  bar.style.width=(n/boxes.length*100)+'%';count.textContent=n+' of '+boxes.length+' drawn from memory';
+  savedEl.textContent=state.saved?'Saved on this device '+fmt(state.saved):'Ticks save on this device';
+}
+quiz.addEventListener('click',()=>{const on=document.body.classList.toggle('quiz');quiz.setAttribute('aria-pressed',on)});
+boxes.forEach(b=>b.addEventListener('change',()=>{
+  if(!ready||!ref){b.checked=!b.checked;savedEl.textContent='Saving isn’t available yet';return}
+  const done={...state.done};if(b.checked)done[b.dataset.m]=true;else delete done[b.dataset.m];
+  const t=Date.now();state={done,saved:t};paint();savedEl.textContent='Saving…';
+  queue=queue.then(()=>ref.set({done,saved:t})).then(()=>{savedEl.textContent='Saved on this device '+fmt(t)}).catch(()=>{savedEl.textContent='Couldn’t save. Check your connection'});
+}));
+try{const v=JSON.parse(localStorage.getItem('mm.sheets')||'null');if(v)state={done:{...(v.done||{})},saved:v.saved||null}}catch(e){}
+ref={set:v=>{localStorage.setItem('mm.sheets',JSON.stringify(v));return Promise.resolve()}};ready=true;
+paint();
+}
+</script>
+</body>
+</html>
