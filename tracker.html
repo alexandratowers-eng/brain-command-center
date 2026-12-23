@@ -120,6 +120,9 @@
   .vlink:active{opacity:.6}
   .lbl{font-size:10px;font-weight:800;color:var(--ghost);letter-spacing:.07em;margin:8px 0 4px}
   .stg{font-size:10px;font-weight:800;letter-spacing:.05em;border:1.5px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--card);color:var(--ink2);font-family:inherit;flex-shrink:0}
+  #codes .chip{padding:5px 9px 5px 5px;font-size:12.5px}
+  #codes .chip .aamc{min-width:26px}
+  select.stg{appearance:none;-webkit-appearance:none}
   .stg.g{border-style:dashed;color:var(--mute);background:none}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:20}
   .sheet.show{display:flex}
@@ -159,6 +162,7 @@
       </div>
       <textarea id="txt" rows="1" placeholder="What did you do? ✓ counts the touch"></textarea>
       <div class="chips" id="subj"></div>
+      <div class="chips" id="codes" style="margin-top:-2px"></div>
       <div class="chips" id="stg" style="margin-top:-2px"></div>
       <div class="acts">
         <button class="b-did" id="bDid" disabled>✓ I did it</button>
@@ -347,7 +351,7 @@
   const toDate = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
   const daysBetween = (a,b) => Math.round((toDate(b)-toDate(a))/86400000);
 
-  let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false, pickStage = null, moving = null;
+  let S = null, subject = 'Bio/Biochem', saveTimer = null, busy = false, pickStage = null, pickCode = null, moving = null;
   let sel = null; // the day being logged; null = today (follows midnight)
   const curDay = () => sel || dayKey();
 
@@ -448,12 +452,12 @@
   // ---------- actions ----------
   function add(kind){
     const text=$('txt').value.trim(); if(!text) return; const k=curDay();
-    const aamc=guessAamc(text,subject), ex=aamc?{aamc}:{};
+    const aamc=pickCode||guessAamc(text,subject), ex=aamc?{aamc}:{};
     if(kind==='rev') S.topics.unshift({id:uid(),text,subject:subject==='Admin'?'Review':subject,createdAt:k,reviews:[],done:false,...ex});
     else S.tasks.unshift({id:uid(),title:text,subject,done:kind==='did',createdAt:k,doneAt:kind==='did'?k:null,...ex,...(kind==='did'&&pickStage?{stage:pickStage}:{})});
     const st=pickStage||guessStage(text);
-    $('txt').value=''; pickStage=null; updBtns();
-    changed(kind==='did'?(aamc?`Logged ✓ · counts as ${aamc} ${st==='other'?'touch':STL[st]}`:'Logged ✓'):kind==='rev'?'Parked for review':'Added to do');
+    $('txt').value=''; pickStage=null; pickCode=null; updBtns();
+    changed(kind==='did'?(aamc?`Logged ✓ · counts as ${aamc} ${st==='other'?'touch':STL[st]}`:subject==='Admin'?'Logged ✓':'Logged ✓ · pick its topic in Done to count it'):kind==='rev'?'Parked for review':'Added to do');
   }
   window.MLOG={
     check(id){ const t=S.tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; t.doneAt=t.done?curDay():null; t.at=new Date().toISOString(); changed(t.done?'Done ✓':'Back on the list'); },
@@ -478,6 +482,7 @@
       if(!t.trim()){ S.notes=S.notes.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); return; }
       n.text=t.trim(); n.updatedAt=new Date().toISOString(); changed('Saved'); },
     pinNote(id){ const n=S.notes.find(x=>x.id===id); if(!n) return; n.pinned=!n.pinned; n.updatedAt=new Date().toISOString(); changed(n.pinned?'Pinned ★':'Unpinned'); },
+    code(id,v){ const t=S.tasks.find(x=>x.id===id); if(t&&v){ t.aamc=v; t.at=new Date().toISOString(); changed('Counts as '+v+' touch ✓'); } },
     subj(id,v){ const t=S.tasks.find(x=>x.id===id); if(t){ t.subject=v; changed('Moved to '+(short[v]||v)); } },
     delTopic(id){ if(!confirm('Delete this topic?')) return; S.topics=S.topics.filter(x=>x.id!==id); S.deleted.push(id); changed('Deleted'); }
   };
@@ -588,13 +593,17 @@
     $('nDone').textContent=done.length||'';
     $('done').innerHTML=done.length?done.map(t=>`
       <div class="row done"><button class="box on" onclick="MLOG.check('${t.id}')" aria-label="Undo">✓</button>
-      <span class="t">${esc(t.title)}</span>${codeOfTask(t)?badge(codeOfTask(t),t.aamc===undefined):''}${codeOfTask(t)&&t.subject!=='Admin'?`<button class="stg${t.stage?'':' g'}" onclick="MLOG.stage('${t.id}')">${stageOfTask(t)==='other'?'TOUCH':STL[stageOfTask(t)]}</button>`:''}
+      <span class="t">${esc(t.title)}</span>${codeOfTask(t)?badge(codeOfTask(t),t.aamc===undefined):''}${codeOfTask(t)&&t.subject!=='Admin'?`<button class="stg${t.stage?'':' g'}" onclick="MLOG.stage('${t.id}')">${stageOfTask(t)==='other'?'TOUCH':STL[stageOfTask(t)]}</button>`:''}${!codeOfTask(t)&&t.subject!=='Admin'?`<select class="stg g" aria-label="Pick topic" onchange="MLOG.code('${t.id}',this.value)"><option value="">+ topic</option>${codesFor(t.subject).map(x=>`<option value="${x}">${x} · ${esc(shortOf(x))}</option>`).join('')}</select>`:''}
       <span class="m">${toDate(t.doneAt).toLocaleDateString([], {weekday:'short'})}</span></div>`).join('')
       :'<div class="empty">Log something with ✓ I did it and it shows here.</div>';
   }
+  const SUBJ_CODES={'Bio/Biochem':['Bio','Biochem'],'Chem':['Gen Chem','Orgo'],'Physics':['Physics'],'Psych/Soc':['Psych/Soc'],'Math':['Math'],'CARS':['CARS']};
+  const codesFor=sb=>sb==='Admin'?[]:SUBJ_CODES[sb]?CODES.filter(c=>SUBJ_CODES[sb].includes(CODE_SUBJ[c])):CODES;
+  const shortOf=c=>((CAT[c]||[])[2]||'').split(/,| \/ /)[0];
   function updBtns(){ const v=$('txt').value.trim(), on=!!v; ['bDid','bTodo','bRev'].forEach(id=>$(id).disabled=!on);
-    const c=v?guessAamc(v,subject):null, st=pickStage||(v?guessStage(v):null);
-    $('guess').innerHTML=v?(c?`✓ will count as ${badge(c)} <b>${st==='other'?'a touch':STL[st]}</b>${pickStage?'':' (tap a stage to change)'}`:'No AAMC topic spotted, so ✓ logs it without a touch.'):'';
+    const c=v?(pickCode||guessAamc(v,subject)):null, st=pickStage||(v?guessStage(v):null);
+    $('guess').innerHTML=v?(c?`✓ will count as ${badge(c)} <b>${st==='other'?'a touch':STL[st]}</b>${pickCode?'':' (tap a topic to change)'}`:subject==='Admin'?'Admin logs without a touch.':'<b style="color:var(--ink)">Which topic was it?</b> Tap one so ✓ counts the touch.'):'';
+    $('codes').innerHTML=v?codesFor(subject).map(x=>`<button class="chip${x===c?' on':''}" data-c="${x}">${badge(x)}${esc(shortOf(x))}</button>`).join(''):'';
     $('stg').innerHTML=v&&c?[...STAGES,'other'].map(x=>`<button class="chip${x===st?' on':''}" data-st="${x}">${x==='other'?'Just a touch':STL[x]}</button>`).join(''):''; }
   function showPair(){ $('pair').style.display='block'; }
 
@@ -603,7 +612,8 @@
   $('subj').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; subject=b.dataset.s; [...$('subj').children].forEach(c=>c.classList.toggle('on',c===b));});
   $('txt').addEventListener('input',()=>{updBtns(); const t=$('txt'); t.style.height='auto'; t.style.height=t.scrollHeight+'px';});
   $('stg').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; pickStage=b.dataset.st; updBtns();});
-  $('subj').addEventListener('click',()=>updBtns());
+  $('subj').addEventListener('click',()=>{ if(pickCode&&!codesFor(subject).includes(pickCode)) pickCode=null; updBtns(); });
+  $('codes').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; pickCode=b.dataset.c; updBtns();});
   $('bDid').onclick=()=>add('did'); $('bTodo').onclick=()=>add('todo'); $('bRev').onclick=()=>add('rev');
   document.querySelectorAll('[data-cars]').forEach(b=>b.onclick=()=>{const d=day(),n=+b.dataset.cars,next=Math.max(0,d.cars+n),ch=next-d.cars; d.cars=next; d.carsQ=Math.max(0,d.carsQ+ch*((S.targets&&S.targets.carsPerPassage)||6)); changed();});
   document.querySelectorAll('[data-uw]').forEach(b=>b.onclick=()=>{const d=day(); d.uworld=Math.max(0,d.uworld+(+b.dataset.uw)); changed();});
