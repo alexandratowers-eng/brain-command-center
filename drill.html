@@ -269,10 +269,14 @@ function renderModels(){
   const order=['all','chem','phys','bio','bchem','orgo','ps','res','cars'], rank={MAP:0,FIGURE:1,HOOK:2,DRILL:3,QUIZ:4};
   let h='';
   for(const k of order){if(!inF(k))continue;
-    const xs=D.sheets.filter(s=>s.s===k&&s.k!=='QUIZ').sort((a,b)=>(b.hy-a.hy)||(rank[a.k]-rank[b.k])||a.t.localeCompare(b.t));
+    // 12.22.26 pictures first: FIGURE + HOOK, then content MAPs, then DRILLs, planning Pyramids last.
+    // Inside a tier: ★ first, then sheets on the same AAMC topic as a ★ (so the twin picture sits next to it), then A-Z.
+    const all=D.sheets.filter(s=>s.s===k&&s.k!=='QUIZ'),hyA=new Set(all.filter(s=>s.hy&&s.aamc).map(s=>s.aamc));
+    const tier=s=>/^Pyramid/.test(s.t)?4:({FIGURE:0,HOOK:0,MAP:2,DRILL:3}[s.k]??3),near=s=>s.hy?0:(hyA.has(s.aamc)?1:2);
+    const xs=all.sort((a,b)=>(tier(a)-tier(b))||(near(a)-near(b))||(a.aamc===b.aamc?0:(a.aamc||'~').localeCompare(b.aamc||'~'))||(rank[a.k]-rank[b.k])||a.t.localeCompare(b.t));
     if(!xs.length)continue;const c=SUB[k];
     h+=`<h2>${esc(c.l)}</h2>`+xs.map(s=>`<button class="item" style="--c:${c.c}" onclick="view('${s.id}')"><span class="k">${KL[s.k]||s.k}</span><span><b>${s.hy?'<span class="star">★</span> ':''}${esc(s.t)}</b></span><span class="gt">›</span></button>`).join('');}
-  $('modelList').innerHTML=(h||'<div class="empty">Nothing here yet.</div>')+'<div class="sub" style="margin-top:14px">★ = High-Yield, also drawn twice as often in drills. Quizzes live in 🎲 Drill › Sheet quiz.</div>';
+  $('modelList').innerHTML=(h||'<div class="empty">Nothing here yet.</div>')+'<div class="sub" style="margin-top:14px">Pictures + hooks first, then maps, then drills. ★ = High-Yield, also drawn twice as often in drills. Quizzes live in 🎲 Drill › Sheet quiz.</div>';
 }
 function view(id){const s=BYID[id];$('vt').textContent=s.t;$('vi').src=s.img;$('view').classList.remove('z');$('vz').textContent='Zoom';$('view').classList.add('on');$('vs').scrollTo(0,0);document.body.style.overflow='hidden'}
 $('vx').onclick=()=>{$('view').classList.remove('on');document.body.style.overflow=''};
