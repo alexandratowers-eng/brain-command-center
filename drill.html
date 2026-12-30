@@ -217,8 +217,8 @@ function go(k){
   if(!k||!pool[k]().length)k=kinds[Math.floor(Math.random()*kinds.length)];
   ({flash,quiz,redraw})[k]();startTimer();$('stage').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function flash(){
-  const p=pick(pool.flash());mark(p.id);cur={kind:'Flash run',t:p.title,s:p.s,aamc:p.aamc||''};
+function flash(force){
+  const p=force||pick(pool.flash());mark(p.id);cur={kind:'Flash run',t:p.title,s:p.s,aamc:p.aamc||''};
   const cards=[...p.cards].sort(()=>Math.random()-.5).slice(0,6);let i=0;const res=[];
   const c=(SUB[p.s]||SUB.all).c;
   const draw=()=>{
@@ -234,16 +234,16 @@ function flash(){
   };
   $('stage').innerHTML=`<div class="card" style="--c:${c}">${head('🃏 Flash run',p.s)}<h3>${esc(p.title)}</h3><div id="body"></div></div>`;draw();
 }
-function quiz(){
-  const s=pick(pool.quiz(),1);mark(s.id);cur={kind:'Sheet quiz',t:s.t,s:s.s,aamc:s.aamc||''};const a=BYID[s.ans];const c=(SUB[s.s]||SUB.all).c;
+function quiz(force){
+  const s=force||pick(pool.quiz(),1);mark(s.id);cur={kind:'Sheet quiz',t:s.t,s:s.s,aamc:s.aamc||''};const a=BYID[s.ans];const c=(SUB[s.s]||SUB.all).c;
   $('stage').innerHTML=`<div class="card" style="--c:${c}">${head('📝 Sheet quiz',s.s,s.hy?' <span class="star">★</span>':'')}<h3>${esc(s.t)}</h3>
    <div class="how">Pick <b>one section</b>. Answer each row out loud, with the why. Tap the picture to zoom.</div>
    <img class="pic" loading="lazy" src="${s.img}" alt="${esc(s.t)} quiz" onclick="view('${s.id}')">
    <div class="row" id="rv"><button class="btn pri" id="show">Check answers</button></div><div id="ans"></div>${doneRow}</div>`;
   $('show').onclick=()=>{$('rv').remove();$('ans').innerHTML=`<div class="how" style="margin-top:12px">Answers. Circle every row you missed: that's your next Anki Again.</div><img class="pic" src="${a.img}" alt="${esc(a.t)} answers" onclick="view('${a.id}')">`};
 }
-function redraw(){
-  const s=pick(pool.redraw(),1);mark(s.id);cur={kind:'Redraw',t:s.t,s:s.s,aamc:s.aamc||''};const c=(SUB[s.s]||SUB.all).c;
+function redraw(force){
+  const s=force||pick(pool.redraw(),1);mark(s.id);cur={kind:'Redraw',t:s.t,s:s.s,aamc:s.aamc||''};const c=(SUB[s.s]||SUB.all).c;
   $('stage').innerHTML=`<div class="card" style="--c:${c}">${head('✏️ Redraw',s.s,s.hy?' <span class="star">★</span>':'')}<h3>${esc(s.t)}</h3>
    <div class="how"><b>3 min:</b> blank page or Notability. Sketch it from memory: the boxes, the arrows, the labels. Messy is fine.<br><b>2 min:</b> reveal, circle what you missed.</div>
    <div id="ans"><div class="hidden-pic">Model hidden until you've tried</div><div class="row"><button class="btn pri" id="show">Show the model</button></div></div>${doneRow}</div>`;
@@ -357,4 +357,9 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>tab(b.data
 $('surprise').onclick=()=>go();document.querySelectorAll('.types button').forEach(b=>b.onclick=()=>go(b.dataset.k));
 chips();renderPocket();renderModels();showToday();
 if(['struct','pocket','models'].includes(location.hash.slice(1)))tab(location.hash.slice(1));
+// Calendar deep links (12.29.26): drill.html?go=quiz:<sheet id> | redraw:<sheet id> | flash:<pocket id> opens that exact drill
+(()=>{const g=new URLSearchParams(location.search).get('go');if(!g)return;const i=g.indexOf(':'),k=g.slice(0,i),id=g.slice(i+1);
+  const x=k==='flash'?D.pocket.find(p=>p.id===id&&(p.cards||[]).length>=3):BYID[id];
+  if(!x||!['flash','quiz','redraw'].includes(k)||(k==='quiz'&&!x.ans))return;
+  ({flash,quiz,redraw})[k](x);startTimer();$('stage').scrollIntoView({block:'start'})})();
 </script></body></html>
